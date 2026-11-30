@@ -1,0 +1,283 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Studio.ViewModels"
+        xmlns:models="using:Studio.Models"
+        xmlns:views="using:Studio.Views"
+        x:Class="Studio.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="OpenStudyKit Studio" Width="1100" Height="760" MinWidth="760" MinHeight="580"
+        Background="{DynamicResource PageBackgroundBrush}" FontFamily="Inter, sans-serif">
+    <Window.Styles>
+        <Style Selector="TextBlock"><Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/></Style>
+        <Style Selector="TextBlock.h1"><Setter Property="FontSize" Value="27"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+        <Style Selector="TextBlock.h2"><Setter Property="FontSize" Value="19"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+        <Style Selector="TextBlock.label"><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/></Style>
+        <Style Selector="TextBlock.muted"><Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}"/></Style>
+        <Style Selector="Button.primary"><Setter Property="Background" Value="{DynamicResource AccentBrush}"/><Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/><Setter Property="Padding" Value="18,10"/><Setter Property="CornerRadius" Value="5"/></Style>
+        <Style Selector="Button.secondary"><Setter Property="Background" Value="{DynamicResource SecondaryButtonBrush}"/><Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/><Setter Property="Padding" Value="18,10"/><Setter Property="CornerRadius" Value="5"/></Style>
+        <Style Selector="TextBox"><Setter Property="Width" Value="420"/><Setter Property="Height" Value="40"/><Setter Property="HorizontalAlignment" Value="Left"/><Setter Property="CornerRadius" Value="4"/></Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="64,*">
+        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="32,0">
+            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <Border Background="{DynamicResource AccentBrush}" Width="29" Height="29" CornerRadius="5">
+                        <TextBlock Text="O" Foreground="{DynamicResource AccentTextBrush}" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="OpenStudyKit" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock Text="STUDIO" Classes="label" VerticalAlignment="Center" Margin="6,1,0,0"/>
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="Researcher workspace" Classes="muted" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1" IsVisible="{Binding IsProjectGridVisible}" Margin="32,30" RowDefinitions="Auto,Auto,*">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                <StackPanel Spacing="5">
+                    <TextBlock Text="Research projects" Classes="h1"/>
+                    <TextBlock Text="Manage your research and experiment configurations" Classes="muted"/>
+                </StackPanel>
+                <Button Grid.Column="1" Content="Collector Playground" Classes="secondary" Command="{Binding OpenPlaygroundCommand}" VerticalAlignment="Center"/>
+                <Button Grid.Column="2" Content="New project" Classes="primary" Command="{Binding StartCreatingCommand}" VerticalAlignment="Center"/>
+            </Grid>
+            <TextBlock Grid.Row="1" Text="{Binding ErrorMessage}" Foreground="{DynamicResource ErrorBrush}" Margin="0,16,0,0"/>
+            <ScrollViewer Grid.Row="2" Margin="0,20,0,0">
+                <ItemsControl ItemsSource="{Binding Projects}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:ResearchProject">
+                            <Button Width="300" MinHeight="186" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="20" Margin="0,0,16,16" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Click="OpenProjectClicked">
+                                <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
+                                    <TextBlock Text="RESEARCH PROJECT" Classes="label" Foreground="{DynamicResource AccentBrush}"/>
+                                    <TextBlock Grid.Row="1" Text="{Binding Name}" Classes="h2" Margin="0,12,0,4" TextWrapping="Wrap" MaxHeight="58"/>
+                                    <TextBlock Grid.Row="2" Text="{Binding Title}" Classes="muted" TextWrapping="Wrap" MaxHeight="44"/>
+                                    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
+                                        <TextBlock Text="{Binding TimingLabel}" Classes="muted"/>
+                                        <TextBlock Text="|" Classes="muted"/>
+                                        <TextBlock Text="{Binding StorageLabel}" Classes="muted"/>
+                                    </StackPanel>
+                                    <Grid Grid.Row="4" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+                                        <TextBlock Text="{Binding Researcher}" Classes="muted" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding CreatedDate}" Classes="muted"/>
+                                    </Grid>
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <StackPanel Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" IsVisible="{Binding HasNoProjects}">
+                <TextBlock Text="No research projects yet" Classes="h2" HorizontalAlignment="Center"/>
+                <TextBlock Text="Create your first project to configure an experiment." Classes="muted" HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="1" IsVisible="{Binding IsTestWorkspaceVisible}">
+            <views:TestWorkspaceView DataContext="{Binding TestWorkspace}"/>
+        </Border>
+
+        <Border Grid.Row="1" IsVisible="{Binding IsPlaygroundVisible}">
+            <views:CollectorPlaygroundView DataContext="{Binding Playground}"/>
+        </Border>
+
+        <Grid Grid.Row="1" IsVisible="{Binding IsCreating}" ColumnDefinitions="220,*">
+            <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0" Padding="24,30">
+                <StackPanel Spacing="20">
+                    <TextBlock Text="Create research project" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <ProgressBar Minimum="0" Maximum="10" Value="{Binding StepProgress}" Height="5" Foreground="{DynamicResource AccentBrush}"/>
+                    <ItemsControl ItemsSource="{Binding Steps}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate><TextBlock Text="{Binding}" Classes="label" Margin="0,0,0,18" TextWrapping="Wrap"/></DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Grid Grid.Column="1" RowDefinitions="*,Auto" Margin="34,28,30,26">
+                <ScrollViewer Grid.Row="0">
+                    <StackPanel HorizontalAlignment="Left" Spacing="17">
+                        <TextBlock Text="{Binding StepCount}" Classes="label" Foreground="{DynamicResource AccentBrush}"/>
+                        <TextBlock Text="{Binding StepTitle}" Classes="h1"/>
+
+                        <StackPanel IsVisible="{Binding IsWelcomeStep}" Spacing="15" Width="420">
+                            <TextBlock Text="Welcome to OpenStudyKit Studio" Classes="h2" TextWrapping="Wrap"/>
+                            <TextBlock Text="Create a research project, then configure its experiment, data collection, and participant consent." TextWrapping="Wrap"/>
+                            <TextBlock Text="Your project will be saved on this device." Classes="muted" TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <StackPanel IsVisible="{Binding IsProjectStep}" Spacing="12">
+                            <TextBlock Text="Project name" Classes="label"/>
+                            <TextBox Text="{Binding ProjectName}" PlaceholderText="e.g. Remote collaboration study" MaxLength="120"/>
+                            <TextBlock Text="Used to identify this project in Studio." Classes="muted"/>
+                        </StackPanel>
+
+                        <StackPanel IsVisible="{Binding IsResearchStep}" Spacing="12">
+                            <TextBlock Text="Research title" Classes="label"/>
+                            <TextBox Text="{Binding ResearchTitle}" PlaceholderText="Title shown to participants" MaxLength="200"/>
+                            <TextBlock Text="Researcher" Classes="label" Margin="0,8,0,0"/>
+                            <TextBox Text="{Binding Researcher}" PlaceholderText="Name or research team" MaxLength="120"/>
+                            <TextBlock Text="Contact details" Classes="label" Margin="0,8,0,0"/>
+                            <TextBox Text="{Binding Contact}" PlaceholderText="e.g. research@example.org" MaxLength="200"/>
+                        </StackPanel>
+
+                        <StackPanel IsVisible="{Binding IsExperimentStep}" Spacing="12">
+                            <TextBlock Text="Experiment description" Classes="label"/>
+                            <TextBox Text="{Binding Description}" PlaceholderText="Goals and participant tasks" AcceptsReturn="True" TextWrapping="Wrap" Height="110"/>
+                            <TextBlock Text="Experiment timing" Classes="label" Margin="0,8,0,0"/>
+                            <TabControl SelectedIndex="{Binding TimingModeIndex}" Width="420" HorizontalAlignment="Left">
+                                <TabItem Header="Estimated duration">
+                                    <StackPanel Spacing="12" Margin="12,18,12,16">
+                                        <TextBlock Text="Estimated duration (minutes)" Classes="label"/>
+                                        <NumericUpDown Value="{Binding DurationMinutes}" Minimum="1" Maximum="525600" Increment="5" Width="150" HorizontalAlignment="Left"/>
+                                    </StackPanel>
+                                </TabItem>
+                                <TabItem Header="Weekly schedule">
+                                    <StackPanel Spacing="12" Margin="12,18,12,16">
+                                        <TextBlock Text="Select days and set local time windows." Classes="muted" TextWrapping="Wrap"/>
+                                        <ItemsControl ItemsSource="{Binding WeeklyDays}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="models:ScheduleDay">
+                                                    <Grid ColumnDefinitions="110,132,18,132" Margin="0,0,0,10" VerticalAlignment="Center">
+                                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsEnabled}" VerticalAlignment="Center"/>
+                                                        <TimePicker Grid.Column="1" SelectedTime="{Binding StartTime}" IsEnabled="{Binding IsEnabled}" ClockIdentifier="24HourClock" Width="128"/>
+                                                        <TextBlock Grid.Column="2" Text="–" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        <TimePicker Grid.Column="3" SelectedTime="{Binding EndTime}" IsEnabled="{Binding IsEnabled}" ClockIdentifier="24HourClock" Width="128"/>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </TabItem>
+                            </TabControl>
+                        </StackPanel>
+
+                        <StackPanel IsVisible="{Binding IsCollectionStep}" Spacing="15" Width="420">
+                            <TextBlock Text="Select data collectors" Classes="h2"/>
+                            <TextBlock Text="All collectors are off by default. Collection requires participant consent and any necessary system permissions." Classes="muted" TextWrapping="Wrap"/>
+                            <CheckBox IsChecked="{Binding CollectWindowActivity}" Content="Window activity - foreground app changes and timestamps"/>
+                            <CheckBox IsChecked="{Binding CollectMouseActivity}" Content="Mouse activity - click and scroll events"/>
+                            <CheckBox IsChecked="{Binding CollectIdleActivity}" Content="Idle activity - inactivity periods"/>
+                            <CheckBox IsChecked="{Binding CollectKeyboardMetadata}" Content="Keyboard metadata - optional; no typed text"/>
+                            <CheckBox IsChecked="{Binding CollectTimer}" Content="Experiment timer - elapsed time"/>
+                        </StackPanel>
+
+                        <StackPanel IsVisible="{Binding IsStorageStep}" Spacing="12" Width="420">
+                            <TextBlock Text="How should collected data be stored?" Classes="h2" TextWrapping="Wrap"/>
+                            <TabControl SelectedIndex="{Binding DataDestinationIndex}" Width="420" HorizontalAlignment="Left">
+                                <TabItem Header="Local CSV">
+                                    <StackPanel Spacing="10" Margin="12,16,12,16">
+                                        <TextBlock Text="Store data locally as CSV files." TextWrapping="Wrap"/>
+                                        <TextBlock Text="Suitable for offline experiments and spreadsheet analysis." Classes="muted" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </TabItem>
+                                <TabItem Header="Local SQLite">
+                                    <StackPanel Spacing="10" Margin="12,16,12,16">
+                                        <TextBlock Text="Store data in a local SQLite database." TextWrapping="Wrap"/>
+                                        <TextBlock Text="Useful for longer experiments with structured events." Classes="muted" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </TabItem>
+                                <TabItem Header="Remote database">
+                                    <StackPanel Spacing="10" Margin="12,16,12,16">
+                                        <TextBlock Text="HTTPS ingestion API URL" Classes="label"/>
+                                        <TextBox Text="{Binding DatabaseApiUrl}" PlaceholderText="https://data.example.org/api" Width="390"/>
+                                        <TextBlock Text="Port" Classes="label"/>
+                                        <NumericUpDown Value="{Binding DatabasePort}" Minimum="1" Maximum="65535" Increment="1" Width="130" HorizontalAlignment="Left"/>
+                                        <TextBlock Text="Automatically upload through this API when collection is implemented. PostgreSQL is a common backend. Do not enter database credentials here." Classes="muted" Width="390" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </TabItem>
+                            </TabControl>
+                        </StackPanel>
+
+                        <StackPanel IsVisible="{Binding IsConsentStep}" Spacing="12">
+                            <TextBlock Text="Participant consent" Classes="label"/>
+                            <TabControl SelectedIndex="{Binding ConsentModeIndex}" Width="420" HorizontalAlignment="Left">
+                                <TabItem Header="Text input">
+                                    <StackPanel Spacing="9" Margin="12,16,12,16">
+                                        <TextBlock Text="Consent document text" Classes="label"/>
+                                        <TextBox Text="{Binding ConsentText}" PlaceholderText="Purpose, participation, data collection, and withdrawal" AcceptsReturn="True" TextWrapping="Wrap" Width="390" Height="170"/>
+                                    </StackPanel>
+                                </TabItem>
+                                <TabItem Header="PDF upload">
+                                    <StackPanel Spacing="9" Margin="12,16,12,16">
+                                        <Border x:Name="PdfDropArea" DragDrop.AllowDrop="True" Width="390" Height="170" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="2" CornerRadius="5" Background="{DynamicResource SidebarBrush}">
+                                            <StackPanel Spacing="9" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <TextBlock Text="Drop a PDF here" Classes="muted" HorizontalAlignment="Center"/>
+                                                <Button Content="Choose PDF" Classes="secondary" Click="ChoosePdfClicked" HorizontalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <TextBlock Text="{Binding ConsentPdfFileName}" Classes="muted" TextTrimming="CharacterEllipsis" Width="390"/>
+                                    </StackPanel>
+                                </TabItem>
+                                <TabItem Header="URL">
+                                    <StackPanel Spacing="9" Margin="12,16,12,16">
+                                        <TextBlock Text="Consent document URL" Classes="label"/>
+                                        <TextBox Text="{Binding ConsentUrl}" PlaceholderText="https://example.org/consent" Width="390"/>
+                                    </StackPanel>
+                                </TabItem>
+                            </TabControl>
+                            <TextBlock Text="Data retention and handling" Classes="label" Margin="0,8,0,0"/>
+                            <TextBox Text="{Binding DataRetention}" PlaceholderText="Retention period and deletion process" AcceptsReturn="True" TextWrapping="Wrap" Height="90"/>
+                            <TextBlock Text="Review the consent material with your research team before use." Classes="muted" Width="420" TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <StackPanel IsVisible="{Binding IsServerStep}" Spacing="14" Width="420">
+                            <TextBlock Text="Use OpenStudyKit Server?" Classes="h2"/>
+                            <TextBlock Text="The planned server supports participant status monitoring, limited experiment commands, and sharing settings through a link." Classes="muted" TextWrapping="Wrap"/>
+                            <CheckBox Content="Use OpenStudyKit Server" IsChecked="{Binding UseOpenStudyKitServer}"/>
+                            <StackPanel IsVisible="{Binding UseOpenStudyKitServer}" Spacing="10">
+                                <TextBlock Text="Server URL" Classes="label"/>
+                                <TextBox Text="{Binding ServerUrl}" PlaceholderText="https://study.example.org"/>
+                                <TextBlock Text="Port" Classes="label"/>
+                                <NumericUpDown Value="{Binding ServerPort}" Minimum="1" Maximum="65535" Increment="1" Width="130" HorizontalAlignment="Left"/>
+                            </StackPanel>
+                            <TextBlock IsVisible="{Binding IsOfflineMode}" Text="Without the server, export an offline .osk package after creating the project." Classes="muted" TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <StackPanel IsVisible="{Binding IsReviewStep}" Spacing="10" Width="420">
+                            <TextBlock Text="Review project configuration" Classes="h2"/>
+                            <TextBlock Text="Project name" Classes="label"/><TextBlock Text="{Binding ProjectName}" TextWrapping="Wrap"/>
+                            <TextBlock Text="Research title" Classes="label"/><TextBlock Text="{Binding ResearchTitle}" TextWrapping="Wrap"/>
+                            <TextBlock Text="Researcher" Classes="label"/><TextBlock Text="{Binding Researcher}" TextWrapping="Wrap"/>
+                            <TextBlock Text="Contact" Classes="label"/><TextBlock Text="{Binding Contact}" TextWrapping="Wrap"/>
+                            <TextBlock Text="Timing" Classes="label"/><TextBlock Text="{Binding TimingSummary}" TextWrapping="Wrap"/>
+                            <TextBlock Text="Experiment description" Classes="label"/><TextBlock Text="{Binding Description}" TextWrapping="Wrap"/>
+                            <TextBlock Text="Collectors" Classes="label"/>
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Window activity" IsVisible="{Binding CollectWindowActivity}"/>
+                                <TextBlock Text="Mouse activity" IsVisible="{Binding CollectMouseActivity}"/>
+                                <TextBlock Text="Idle activity" IsVisible="{Binding CollectIdleActivity}"/>
+                                <TextBlock Text="Keyboard metadata" IsVisible="{Binding CollectKeyboardMetadata}"/>
+                                <TextBlock Text="Experiment timer" IsVisible="{Binding CollectTimer}"/>
+                            </StackPanel>
+                            <TextBlock Text="Data storage" Classes="label"/><TextBlock Text="{Binding StorageSummary}" TextWrapping="Wrap"/>
+                            <TextBlock Text="Consent" Classes="label"/><TextBlock Text="{Binding ConsentSummary}" TextWrapping="Wrap"/>
+                            <TextBlock Text="Data retention and handling" Classes="label"/><TextBlock Text="{Binding DataRetention}" TextWrapping="Wrap"/>
+                            <TextBlock Text="OpenStudyKit Server" Classes="label"/><TextBlock Text="{Binding ServerSummary}" TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <StackPanel IsVisible="{Binding IsFinishStep}" Spacing="14" Width="420">
+                            <TextBlock Text="Ready to create" Classes="h2" IsVisible="{Binding IsCreateVisible}"/>
+                            <TextBlock Text="Create this project to save its configuration." TextWrapping="Wrap" IsVisible="{Binding IsCreateVisible}"/>
+                            <TextBlock Text="Project saved" Classes="h2" IsVisible="{Binding IsProjectCreated}"/>
+                            <TextBlock Text="Export an unsigned draft .osk package for offline use." TextWrapping="Wrap" IsVisible="{Binding IsExportVisible}"/>
+                            <TextBlock Text="Server sharing and remote monitoring are planned but not yet implemented." TextWrapping="Wrap" IsVisible="{Binding UseOpenStudyKitServer}"/>
+                            <TextBlock Text="Ethics review and participant execution still need to be completed before running the experiment." Classes="muted" TextWrapping="Wrap"/>
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource ErrorBrush}" Width="420" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource AccentBrush}" Width="420" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </ScrollViewer>
+                <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="0,22,0,0" ColumnSpacing="10">
+                    <Button Content="Cancel" Classes="secondary" Command="{Binding CancelCreatingCommand}" IsVisible="{Binding IsCancelVisible}"/>
+                    <Button Content="Back to projects" Classes="secondary" Command="{Binding ReturnToProjectsCommand}" IsVisible="{Binding IsReturnVisible}"/>
+                    <Button Grid.Column="2" Content="Previous" Classes="secondary" Command="{Binding PreviousCommand}" IsVisible="{Binding IsPreviousVisible}"/>
+                    <Button Grid.Column="3" Content="Next" Classes="primary" Command="{Binding NextCommand}" IsVisible="{Binding IsNextVisible}"/>
+                    <Button Grid.Column="3" Content="Create project" Classes="primary" Command="{Binding CreateProjectCommand}" IsVisible="{Binding IsCreateVisible}"/>
+                    <Button Grid.Column="4" Content="Export draft .osk" Classes="primary" Click="ExportDraftPackageClicked" IsVisible="{Binding IsExportVisible}"/>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

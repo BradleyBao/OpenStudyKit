@@ -1,0 +1,47 @@
+﻿<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Studio.App"
+             xmlns:local="using:Studio"
+             RequestedThemeVariant="Default">
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="PageBackgroundBrush" Color="#F5F7F6"/>
+                    <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF"/>
+                    <SolidColorBrush x:Key="SidebarBrush" Color="#EDF3EF"/>
+                    <SolidColorBrush x:Key="BorderBrush" Color="#DCE6DF"/>
+                    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#18342D"/>
+                    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#38554B"/>
+                    <SolidColorBrush x:Key="MutedTextBrush" Color="#64766F"/>
+                    <SolidColorBrush x:Key="AccentBrush" Color="#146B52"/>
+                    <SolidColorBrush x:Key="AccentTextBrush" Color="#FFFFFF"/>
+                    <SolidColorBrush x:Key="SecondaryButtonBrush" Color="#E0EBE4"/>
+                    <SolidColorBrush x:Key="ErrorBrush" Color="#B43D35"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="PageBackgroundBrush" Color="#101915"/>
+                    <SolidColorBrush x:Key="SurfaceBrush" Color="#1B2B23"/>
+                    <SolidColorBrush x:Key="SidebarBrush" Color="#16251D"/>
+                    <SolidColorBrush x:Key="BorderBrush" Color="#355044"/>
+                    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#F0F6F1"/>
+                    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#C7D9CD"/>
+                    <SolidColorBrush x:Key="MutedTextBrush" Color="#A0B8A7"/>
+                    <SolidColorBrush x:Key="AccentBrush" Color="#58CDA1"/>
+                    <SolidColorBrush x:Key="AccentTextBrush" Color="#10241A"/>
+                    <SolidColorBrush x:Key="SecondaryButtonBrush" Color="#2B4537"/>
+                    <SolidColorBrush x:Key="ErrorBrush" Color="#FF9A8C"/>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+
+    <Application.DataTemplates>
+        <local:ViewLocator />
+    </Application.DataTemplates>
+
+    <Application.Styles>
+        <FluentTheme />
+    </Application.Styles>
+</Application>

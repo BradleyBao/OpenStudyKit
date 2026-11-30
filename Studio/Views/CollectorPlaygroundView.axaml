@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Studio.ViewModels"
+             x:Class="Studio.Views.CollectorPlaygroundView"
+             x:DataType="vm:CollectorPlaygroundViewModel">
+    <Grid Margin="32,26" RowDefinitions="Auto,Auto,*" RowSpacing="22">
+        <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="5">
+                <TextBlock Text="Collector Playground" FontSize="27" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                <TextBlock Text="Test collectors independently from research projects" Foreground="{DynamicResource MutedTextBrush}"/>
+            </StackPanel>
+            <Button Grid.Column="1" Content="Back to projects" Classes="secondary" Command="{Binding BackCommand}" VerticalAlignment="Center"/>
+        </Grid>
+
+        <Border Grid.Row="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,18">
+            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                <Button Grid.Column="1" Content="Clear selection" Classes="secondary" Command="{Binding ClearSelectionCommand}"/>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="2" ColumnSpacing="32">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="320"/>
+                <ColumnDefinition Width="0.8*" MinWidth="240"/>
+            </Grid.ColumnDefinitions>
+            <ScrollViewer>
+                <StackPanel Spacing="0">
+                    <Grid ColumnDefinitions="*,130" Margin="0,0,0,10">
+                        <TextBlock Text="COLLECTORS" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource MutedTextBrush}"/>
+                        <TextBlock Grid.Column="1" Text="STATUS" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource MutedTextBrush}"/>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Collectors}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PlaygroundCollector">
+                                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,18">
+                                    <Grid ColumnDefinitions="*,130" ColumnSpacing="12">
+                                        <StackPanel Spacing="5">
+                                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding Description}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" Margin="25,0,0,0"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding Status}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="Keyboard metadata is sensitive and requires explicit consent and platform permissions before real collection." Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" Margin="0,16,0,0"/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Border Grid.Column="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0" Padding="26,0,0,0">
+                <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14">
+                    <TextBlock Text="Activity" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                    <TextBlock Grid.Row="1" Text="Timer events appear here. Other collectors are pending implementation." Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"/>
+                    <ScrollViewer Grid.Row="2">
+                        <ItemsControl ItemsSource="{Binding Activity}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

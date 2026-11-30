@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Studio.ViewModels"
+             x:Class="Studio.Views.TestWorkspaceView"
+             x:DataType="vm:TestWorkspaceViewModel">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.testHeading"><Setter Property="FontSize" Value="25"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/></Style>
+        <Style Selector="TextBlock.testLabel"><Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}"/></Style>
+        <Style Selector="TextBlock.testValue"><Setter Property="FontSize" Value="15"/><Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/></Style>
+        <Style Selector="Button.testAction"><Setter Property="Background" Value="{DynamicResource SecondaryButtonBrush}"/><Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/><Setter Property="Padding" Value="16,10"/><Setter Property="CornerRadius" Value="5"/></Style>
+    </UserControl.Styles>
+
+    <Grid Margin="32,24" RowDefinitions="Auto,Auto,*" RowSpacing="18">
+        <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{Binding Project.Name}" Classes="testHeading"/>
+                <TextBlock Text="Research project" Foreground="{DynamicResource MutedTextBrush}"/>
+            </StackPanel>
+            <Button Grid.Column="1" Content="Back to projects" Classes="testAction" Command="{Binding BackCommand}" VerticalAlignment="Center"/>
+        </Grid>
+
+        <Border Grid.Row="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"/>
+
+        <Grid Grid.Row="2">
+            <TabControl SelectedIndex="{Binding SelectedTabIndex}">
+                <TabItem Header="Overview">
+                    <ScrollViewer>
+                        <StackPanel Spacing="18" Margin="4,24,8,20" MaxWidth="800" HorizontalAlignment="Left">
+                            <StackPanel Spacing="5">
+                                <TextBlock Text="{Binding Project.Title}" Classes="testHeading" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Project.Description}" Classes="testValue" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"/>
+                            <Grid ColumnDefinitions="190,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="14" ColumnSpacing="20">
+                                <TextBlock Text="RESEARCHER" Classes="testLabel"/><TextBlock Grid.Column="1" Text="{Binding Project.Researcher}" Classes="testValue" TextWrapping="Wrap"/>
+                                <TextBlock Grid.Row="1" Text="CONTACT" Classes="testLabel"/><TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Project.Contact}" Classes="testValue" TextWrapping="Wrap"/>
+                                <TextBlock Grid.Row="2" Text="TIMING" Classes="testLabel"/><TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding TimingDetail}" Classes="testValue" TextWrapping="Wrap"/>
+                                <TextBlock Grid.Row="3" Text="COLLECTORS" Classes="testLabel"/><TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding CollectorSummary}" Classes="testValue" TextWrapping="Wrap"/>
+                                <TextBlock Grid.Row="4" Text="DATA STORAGE" Classes="testLabel"/><TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding StorageDetail}" Classes="testValue" TextWrapping="Wrap"/>
+                                <TextBlock Grid.Row="5" Text="DISTRIBUTION" Classes="testLabel"/><TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding ServerDetail}" Classes="testValue" TextWrapping="Wrap"/>
+                            </Grid>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem Header="Participant preview">
+                    <ScrollViewer>
+                        <StackPanel Spacing="16" Margin="4,24,8,20" MaxWidth="700" HorizontalAlignment="Left">
+                            <TextBlock Text="{Binding Project.Title}" Classes="testHeading" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Project.Description}" Classes="testValue" TextWrapping="Wrap"/>
+                            <TextBlock Text="Researcher" Classes="testLabel"/>
+                            <TextBlock Text="{Binding Project.Researcher}" Classes="testValue"/>
+                            <TextBlock Text="Contact" Classes="testLabel"/>
+                            <TextBlock Text="{Binding Project.Contact}" Classes="testValue"/>
+                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Margin="0,4"/>
+                            <TextBlock Text="Consent material" Classes="testLabel"/>
+                            <TextBlock Text="{Binding ConsentPreview}" Classes="testValue" TextWrapping="Wrap"/>
+                            <TextBlock Text="Data retention and handling" Classes="testLabel"/>
+                            <TextBlock Text="{Binding Project.DataRetention}" Classes="testValue" TextWrapping="Wrap"/>
+                            <TextBlock Text="This is a configuration preview. Participant consent is not recorded here." Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem Header="Test controls">
+                    <ScrollViewer>
+                        <StackPanel Spacing="16" Margin="4,24,8,20" MaxWidth="700" HorizontalAlignment="Left">
+                            <TextBlock Text="Local test session" Classes="testHeading"/>
+                            <TextBlock Text="Run a Studio test session for the selected configuration." Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"/>
+                            <Button Content="Run local test" Classes="testAction" Command="{Binding RunLocalTestCommand}" HorizontalAlignment="Left"/>
+                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Margin="0,5"/>
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="18" ColumnSpacing="20">
+                                <StackPanel Spacing="5"><TextBlock Text="Collectors" Classes="testValue"/><TextBlock Text="{Binding CollectorSummary}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"/></StackPanel>
+                                <Button Grid.Column="1" Content="Check collectors" Classes="testAction" Command="{Binding CheckCollectorsCommand}" VerticalAlignment="Center"/>
+                                <StackPanel Grid.Row="1" Spacing="5"><TextBlock Text="Data destination" Classes="testValue"/><TextBlock Text="{Binding StorageDetail}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"/></StackPanel>
+                                <Button Grid.Row="1" Grid.Column="1" Content="Check storage" Classes="testAction" Command="{Binding CheckDataDestinationCommand}" VerticalAlignment="Center"/>
+                                <StackPanel Grid.Row="2" Spacing="5"><TextBlock Text="OpenStudyKit Server" Classes="testValue"/><TextBlock Text="{Binding ServerDetail}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"/></StackPanel>
+                                <Button Grid.Row="2" Grid.Column="1" Content="Check server" Classes="testAction" Command="{Binding CheckServerCommand}" IsEnabled="{Binding IsServerEnabled}" VerticalAlignment="Center"/>
+                            </Grid>
+                            <TextBlock Text="{Binding TestMessage}" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+        </Grid>
+    </Grid>
+</UserControl>

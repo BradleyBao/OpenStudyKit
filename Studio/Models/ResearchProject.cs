@@ -1,0 +1,44 @@
+using System;
+using System.Collections.Generic;
+
+namespace Studio.Models;
+
+public sealed class ResearchProject
+{
+    public Guid Id { get; init; }
+    public string Name { get; init; } = "";
+    public string Title { get; init; } = "";
+    public string Researcher { get; init; } = "";
+    public string Contact { get; init; } = "";
+    public string Description { get; init; } = "";
+    public int DurationMinutes { get; init; }
+    public string TimingMode { get; init; } = "Duration";
+    public List<WeeklySession> WeeklySessions { get; init; } = [];
+    public bool CollectWindowActivity { get; init; }
+    public bool CollectMouseActivity { get; init; }
+    public bool CollectIdleActivity { get; init; }
+    public bool CollectKeyboardMetadata { get; init; }
+    public bool CollectTimer { get; init; }
+    public string DataDestination { get; init; } = "Csv";
+    public string DatabaseApiUrl { get; init; } = "";
+    public int DatabasePort { get; init; }
+    public string ConsentMode { get; init; } = "Text";
+    public string ConsentText { get; init; } = "";
+    public string ConsentPdfPath { get; init; } = "";
+    public string ConsentUrl { get; init; } = "";
+    public string DataRetention { get; init; } = "";
+    public bool UseOpenStudyKitServer { get; init; }
+    public string ServerUrl { get; init; } = "";
+    public int ServerPort { get; init; }
+    public DateTimeOffset CreatedAt { get; init; }
+
+    public string CreatedDate => CreatedAt.ToLocalTime().ToString("yyyy-MM-dd");
+    public string TimingLabel => TimingMode == "Weekly" ? "Weekly schedule" : $"{DurationMinutes} minutes";
+    public string CollectorCount => $"{(CollectWindowActivity ? 1 : 0) + (CollectMouseActivity ? 1 : 0) + (CollectIdleActivity ? 1 : 0) + (CollectKeyboardMetadata ? 1 : 0) + (CollectTimer ? 1 : 0)} collectors";
+    public string StorageLabel => DataDestination switch
+    {
+        "Sqlite" => "Local SQLite",
+        "Remote" => "Remote database via API",
+        _ => "Local CSV"
+    };
+}

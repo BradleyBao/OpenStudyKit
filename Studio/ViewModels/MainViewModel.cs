@@ -1,0 +1,382 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Studio.Models;
+
+namespace Studio.ViewModels;
+
+public partial class MainViewModel : ViewModelBase
+{
+    private readonly ProjectStore _store = new();
+
+    public MainViewModel()
+    {
+        WeeklyDays =
+        [
+            new(DayOfWeek.Monday, "Monday"), new(DayOfWeek.Tuesday, "Tuesday"),
+            new(DayOfWeek.Wednesday, "Wednesday"), new(DayOfWeek.Thursday, "Thursday"),
+            new(DayOfWeek.Friday, "Friday")
+        ];
+
+        try
+        {
+            foreach (var project in _store.Load()) Projects.Add(project);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Could not load projects: {ex.Message}";
+        }
+    }
+
+    public ObservableCollection<ResearchProject> Projects { get; } = [];
+    public ObservableCollection<ScheduleDay> WeeklyDays { get; }
+    public bool HasNoProjects => Projects.Count == 0;
+    public string[] Steps { get; } =
+    [
+        "Welcome", "Create research project", "Research information", "Experiment configuration",
+        "Data collection", "Data storage", "Consent configuration", "OpenStudyKit Server", "Review", "Finish"
+    ];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsProjectGridVisible))]
+    public partial bool IsCreating { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsProjectGridVisible))]
+    [NotifyPropertyChangedFor(nameof(IsTestWorkspaceVisible))]
+    public partial TestWorkspaceViewModel? TestWorkspace { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsProjectGridVisible))]
+    [NotifyPropertyChangedFor(nameof(IsPlaygroundVisible))]
+    public partial CollectorPlaygroundViewModel? Playground { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsWelcomeStep))]
+    [NotifyPropertyChangedFor(nameof(IsProjectStep))]
+    [NotifyPropertyChangedFor(nameof(IsResearchStep))]
+    [NotifyPropertyChangedFor(nameof(IsExperimentStep))]
+    [NotifyPropertyChangedFor(nameof(IsCollectionStep))]
+    [NotifyPropertyChangedFor(nameof(IsStorageStep))]
+    [NotifyPropertyChangedFor(nameof(IsConsentStep))]
+    [NotifyPropertyChangedFor(nameof(IsServerStep))]
+    [NotifyPropertyChangedFor(nameof(IsReviewStep))]
+    [NotifyPropertyChangedFor(nameof(IsFinishStep))]
+    [NotifyPropertyChangedFor(nameof(StepTitle))]
+    [NotifyPropertyChangedFor(nameof(StepCount))]
+    [NotifyPropertyChangedFor(nameof(StepProgress))]
+    [NotifyPropertyChangedFor(nameof(IsPreviousVisible))]
+    [NotifyPropertyChangedFor(nameof(IsNextVisible))]
+    [NotifyPropertyChangedFor(nameof(IsCreateVisible))]
+    [NotifyPropertyChangedFor(nameof(TimingSummary))]
+    [NotifyPropertyChangedFor(nameof(ConsentSummary))]
+    [NotifyPropertyChangedFor(nameof(StorageSummary))]
+    [NotifyPropertyChangedFor(nameof(ServerSummary))]
+    public partial int StepIndex { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPreviousVisible))]
+    [NotifyPropertyChangedFor(nameof(IsCreateVisible))]
+    [NotifyPropertyChangedFor(nameof(IsCancelVisible))]
+    [NotifyPropertyChangedFor(nameof(IsReturnVisible))]
+    [NotifyPropertyChangedFor(nameof(IsExportVisible))]
+    public partial bool IsProjectCreated { get; set; }
+
+    [ObservableProperty] public partial ResearchProject? CreatedProject { get; set; }
+
+    [ObservableProperty] public partial string ProjectName { get; set; } = "";
+    [ObservableProperty] public partial string ResearchTitle { get; set; } = "";
+    [ObservableProperty] public partial string Researcher { get; set; } = "";
+    [ObservableProperty] public partial string Contact { get; set; } = "";
+    [ObservableProperty] public partial string Description { get; set; } = "";
+    [ObservableProperty] public partial decimal DurationMinutes { get; set; } = 30;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDurationMode))]
+    [NotifyPropertyChangedFor(nameof(IsWeeklyMode))]
+    public partial int TimingModeIndex { get; set; }
+
+    // TODO (Studio): Populate these demonstration choices from shared collector metadata.
+    // TODO (Participant): Start only consented collectors after permission checks when that app exists.
+    [ObservableProperty] public partial bool CollectWindowActivity { get; set; }
+    [ObservableProperty] public partial bool CollectMouseActivity { get; set; }
+    [ObservableProperty] public partial bool CollectIdleActivity { get; set; }
+    [ObservableProperty] public partial bool CollectKeyboardMetadata { get; set; }
+    [ObservableProperty] public partial bool CollectTimer { get; set; }
+
+    // TODO (Participant): Write CSV/SQLite locally or upload events to an authenticated ingestion API.
+    // TODO (Server): Store authenticated uploads in a database such as PostgreSQL; never expose DB credentials to Participant.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsRemoteDestination))]
+    [NotifyPropertyChangedFor(nameof(StorageSummary))]
+    public partial int DataDestinationIndex { get; set; }
+
+    [ObservableProperty] public partial string DatabaseApiUrl { get; set; } = "";
+    [ObservableProperty] public partial decimal DatabasePort { get; set; } = 443;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsTextConsent))]
+    [NotifyPropertyChangedFor(nameof(IsPdfConsent))]
+    [NotifyPropertyChangedFor(nameof(IsUrlConsent))]
+    [NotifyPropertyChangedFor(nameof(ConsentSummary))]
+    public partial int ConsentModeIndex { get; set; }
+
+    [ObservableProperty] public partial string ConsentText { get; set; } = "";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ConsentPdfFileName))]
+    [NotifyPropertyChangedFor(nameof(ConsentSummary))]
+    public partial string ConsentPdfSourcePath { get; set; } = "";
+    [ObservableProperty] public partial string ConsentUrl { get; set; } = "";
+    [ObservableProperty] public partial string DataRetention { get; set; } = "";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsOfflineMode))]
+    [NotifyPropertyChangedFor(nameof(IsExportVisible))]
+    [NotifyPropertyChangedFor(nameof(ServerSummary))]
+    public partial bool UseOpenStudyKitServer { get; set; }
+
+    // TODO (Studio/Server): Publish experiment links and implement status monitoring and predefined remote commands.
+
+    [ObservableProperty] public partial string ServerUrl { get; set; } = "";
+    [ObservableProperty] public partial decimal ServerPort { get; set; } = 443;
+    [ObservableProperty] public partial string ErrorMessage { get; set; } = "";
+    [ObservableProperty] public partial string StatusMessage { get; set; } = "";
+
+    public bool IsProjectGridVisible => !IsCreating && TestWorkspace is null && Playground is null;
+    public bool IsTestWorkspaceVisible => TestWorkspace is not null;
+    public bool IsPlaygroundVisible => Playground is not null;
+    public bool IsWelcomeStep => StepIndex == 0;
+    public bool IsProjectStep => StepIndex == 1;
+    public bool IsResearchStep => StepIndex == 2;
+    public bool IsExperimentStep => StepIndex == 3;
+    public bool IsCollectionStep => StepIndex == 4;
+    public bool IsStorageStep => StepIndex == 5;
+    public bool IsConsentStep => StepIndex == 6;
+    public bool IsServerStep => StepIndex == 7;
+    public bool IsReviewStep => StepIndex == 8;
+    public bool IsFinishStep => StepIndex == 9;
+    public bool IsDurationMode => TimingModeIndex == 0;
+    public bool IsWeeklyMode => TimingModeIndex == 1;
+    public bool IsTextConsent => ConsentModeIndex == 0;
+    public bool IsPdfConsent => ConsentModeIndex == 1;
+    public bool IsUrlConsent => ConsentModeIndex == 2;
+    public bool IsRemoteDestination => DataDestinationIndex == 2;
+    public bool IsOfflineMode => !UseOpenStudyKitServer;
+    public string ConsentPdfFileName => string.IsNullOrEmpty(ConsentPdfSourcePath)
+        ? "No PDF selected" : Path.GetFileName(ConsentPdfSourcePath);
+    public string ConsentSummary => ConsentModeIndex switch
+    {
+        1 => $"PDF: {ConsentPdfFileName}",
+        2 => $"URL: {ConsentUrl}",
+        _ => ConsentText
+    };
+    public string TimingSummary => IsDurationMode
+        ? $"Estimated duration: {DurationMinutes:0} minutes"
+        : string.Join("; ", WeeklyDays.Where(day => day.IsEnabled)
+            .Select(day => $"{day.Name} {day.StartTime:hh\\:mm}–{day.EndTime:hh\\:mm}"));
+    public string StorageSummary => DataDestinationIndex switch
+    {
+        1 => "Local SQLite database",
+        2 => $"Remote database via API: {DatabaseApiUrl} (port {DatabasePort:0})",
+        _ => "Local CSV files"
+    };
+    public string ServerSummary => UseOpenStudyKitServer
+        ? $"Enabled: {ServerUrl} (port {ServerPort:0})" : "Disabled; use an offline .osk package";
+    public string StepTitle => Steps[StepIndex];
+    public string StepCount => $"Step {StepIndex + 1} of {Steps.Length}";
+    public int StepProgress => StepIndex + 1;
+    public bool IsPreviousVisible => StepIndex > 0 && !IsProjectCreated;
+    public bool IsNextVisible => StepIndex < Steps.Length - 1;
+    public bool IsCreateVisible => StepIndex == Steps.Length - 1 && !IsProjectCreated;
+    public bool IsCancelVisible => !IsProjectCreated;
+    public bool IsReturnVisible => IsProjectCreated;
+    public bool IsExportVisible => IsProjectCreated && IsOfflineMode;
+
+    public void SetConsentPdf(string path)
+    {
+        if (!File.Exists(path) || !string.Equals(Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase))
+        {
+            ErrorMessage = "Choose a PDF file.";
+            return;
+        }
+
+        ConsentPdfSourcePath = path;
+        ErrorMessage = "";
+    }
+
+    [RelayCommand]
+    private void StartCreating()
+    {
+        ProjectName = ResearchTitle = Researcher = Contact = Description = ConsentText = ConsentPdfSourcePath = ConsentUrl = DataRetention = ErrorMessage = "";
+        DatabaseApiUrl = ServerUrl = "";
+        StatusMessage = "";
+        DatabasePort = ServerPort = 443;
+        DurationMinutes = 30;
+        TimingModeIndex = ConsentModeIndex = DataDestinationIndex = StepIndex = 0;
+        UseOpenStudyKitServer = false;
+        IsProjectCreated = false;
+        CreatedProject = null;
+        CollectWindowActivity = CollectMouseActivity = CollectIdleActivity = CollectKeyboardMetadata = CollectTimer = false;
+        foreach (var day in WeeklyDays)
+        {
+            day.IsEnabled = false;
+            day.StartTime = new TimeSpan(6, 30, 0);
+            day.EndTime = new TimeSpan(18, 30, 0);
+        }
+        IsCreating = true;
+    }
+
+    [RelayCommand]
+    private void OpenPlayground()
+    {
+        Playground = new CollectorPlaygroundViewModel(() => Playground = null);
+    }
+
+    [RelayCommand]
+    private void OpenProject(ResearchProject? project)
+    {
+        if (project is null) return;
+        TestWorkspace = new TestWorkspaceViewModel(project, () => TestWorkspace = null);
+    }
+
+    [RelayCommand]
+    private void CancelCreating()
+    {
+        ErrorMessage = "";
+        StatusMessage = "";
+        IsCreating = false;
+    }
+
+    [RelayCommand]
+    private void ReturnToProjects()
+    {
+        ErrorMessage = "";
+        StatusMessage = "";
+        IsCreating = false;
+    }
+
+    [RelayCommand]
+    private void Previous()
+    {
+        ErrorMessage = "";
+        if (StepIndex > 0) StepIndex--;
+    }
+
+    [RelayCommand]
+    private void Next()
+    {
+        ErrorMessage = "";
+        if (ValidateCurrentStep() && StepIndex < Steps.Length - 1) StepIndex++;
+    }
+
+    [RelayCommand]
+    private void CreateProject()
+    {
+        if (IsProjectCreated) return;
+        ErrorMessage = "";
+        string importedPdf = "";
+        try
+        {
+            var projectId = Guid.NewGuid();
+            if (IsPdfConsent)
+                importedPdf = _store.ImportConsentPdf(ConsentPdfSourcePath, projectId);
+
+            var project = new ResearchProject
+            {
+                Id = projectId,
+                Name = ProjectName.Trim(), Title = ResearchTitle.Trim(), Researcher = Researcher.Trim(),
+                Contact = Contact.Trim(), Description = Description?.Trim() ?? "",
+                TimingMode = IsWeeklyMode ? "Weekly" : "Duration",
+                DurationMinutes = IsDurationMode ? (int)DurationMinutes : 0,
+                WeeklySessions = IsWeeklyMode ? WeeklyDays.Where(day => day.IsEnabled)
+                    .Select(day => new WeeklySession
+                    {
+                        Day = day.Day, StartTime = day.StartTime!.Value, EndTime = day.EndTime!.Value
+                    }).ToList() : [],
+                CollectWindowActivity = CollectWindowActivity, CollectMouseActivity = CollectMouseActivity,
+                CollectIdleActivity = CollectIdleActivity, CollectKeyboardMetadata = CollectKeyboardMetadata,
+                CollectTimer = CollectTimer,
+                DataDestination = DataDestinationIndex switch { 1 => "Sqlite", 2 => "Remote", _ => "Csv" },
+                DatabaseApiUrl = IsRemoteDestination ? DatabaseApiUrl.Trim() : "",
+                DatabasePort = IsRemoteDestination ? (int)DatabasePort : 0,
+                ConsentMode = ConsentModeIndex switch { 1 => "Pdf", 2 => "Url", _ => "Text" },
+                ConsentText = IsTextConsent ? ConsentText.Trim() : "",
+                ConsentPdfPath = importedPdf,
+                ConsentUrl = IsUrlConsent ? ConsentUrl.Trim() : "",
+                DataRetention = DataRetention?.Trim() ?? "",
+                UseOpenStudyKitServer = UseOpenStudyKitServer,
+                ServerUrl = UseOpenStudyKitServer ? ServerUrl.Trim() : "",
+                ServerPort = UseOpenStudyKitServer ? (int)ServerPort : 0,
+                CreatedAt = DateTimeOffset.UtcNow
+            };
+
+            _store.Save([.. Projects, project]);
+            Projects.Insert(0, project);
+            OnPropertyChanged(nameof(HasNoProjects));
+            CreatedProject = project;
+            IsProjectCreated = true;
+        }
+        catch (Exception ex)
+        {
+            if (importedPdf.Length > 0)
+            {
+                try { File.Delete(importedPdf); } catch (IOException) { }
+            }
+            ErrorMessage = $"Could not save project: {ex.Message}";
+        }
+    }
+
+    public void ExportDraftPackage(string path)
+    {
+        if (CreatedProject is null || CreatedProject.UseOpenStudyKitServer)
+            return;
+
+        try
+        {
+            DraftPackageExporter.Export(CreatedProject, path);
+            ErrorMessage = "";
+            StatusMessage = "Draft .osk package exported. It is unsigned and not ready for participant distribution.";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = "";
+            ErrorMessage = $"Could not export package: {ex.Message}";
+        }
+    }
+
+    private bool ValidateCurrentStep()
+    {
+        ErrorMessage = StepIndex switch
+        {
+            1 when string.IsNullOrWhiteSpace(ProjectName) => "Enter a project name.",
+            2 when string.IsNullOrWhiteSpace(ResearchTitle) || string.IsNullOrWhiteSpace(Researcher) || string.IsNullOrWhiteSpace(Contact)
+                => "Enter a research title, researcher, and contact details.",
+            3 when IsDurationMode && DurationMinutes < 1 => "Estimated duration must be at least one minute.",
+            3 when IsWeeklyMode && !WeeklyDays.Any(day => day.IsEnabled) => "Select at least one weekday.",
+            3 when IsWeeklyMode && WeeklyDays.Any(day => day.IsEnabled &&
+                (!day.StartTime.HasValue || !day.EndTime.HasValue || day.EndTime <= day.StartTime))
+                => "Each selected day needs an end time later than its start time.",
+            5 when IsRemoteDestination && !IsValidEndpoint(DatabaseApiUrl, DatabasePort)
+                => "Enter a valid HTTPS database API URL and port (1-65535).",
+            6 when IsTextConsent && string.IsNullOrWhiteSpace(ConsentText) => "Enter consent text.",
+            6 when IsPdfConsent && string.IsNullOrWhiteSpace(ConsentPdfSourcePath) => "Choose a PDF file.",
+            6 when IsUrlConsent && (!Uri.TryCreate(ConsentUrl?.Trim(), UriKind.Absolute, out var url) ||
+                (url.Scheme != Uri.UriSchemeHttps && url.Scheme != Uri.UriSchemeHttp))
+                => "Enter a valid HTTP or HTTPS URL.",
+            7 when UseOpenStudyKitServer && !IsValidEndpoint(ServerUrl, ServerPort)
+                => "Enter a valid HTTPS OpenStudyKit Server URL and port (1-65535).",
+            _ => ""
+        };
+        return ErrorMessage.Length == 0;
+    }
+
+    private static bool IsValidEndpoint(string? url, decimal port) =>
+        port is >= 1 and <= 65535 && port == decimal.Truncate(port) &&
+        Uri.TryCreate(url?.Trim(), UriKind.Absolute, out var parsed) &&
+        parsed.Scheme == Uri.UriSchemeHttps && parsed.UserInfo.Length == 0 &&
+        parsed.Query.Length == 0 && parsed.Fragment.Length == 0 &&
+        (parsed.IsDefaultPort || parsed.Port == (int)port);
+}
