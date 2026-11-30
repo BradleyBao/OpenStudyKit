@@ -1,6 +1,9 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -17,19 +20,24 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
     public CollectorPlaygroundViewModel(Action close)
     {
         _close = close;
+        MouseOptions = MouseCollectionSchema.Options.Select(option => new CollectionOptionViewModel(option)).ToArray();
         Collectors =
         [
             new(new TimerCollector(), OnCollectorChangedAsync),
             new(new WindowActivityCollector(), OnCollectorChangedAsync),
-            new(new MouseActivityCollector(), OnCollectorChangedAsync),
+            new(new MouseActivityCollector(), OnCollectorChangedAsync, MouseOptions),
             new(new IdleActivityCollector(), OnCollectorChangedAsync),
             new(new KeyboardMetadataCollector(), OnCollectorChangedAsync)
         ];
         foreach (var collector in Collectors)
             collector.Instance.EventProduced += OnCollectorEvent;
+        foreach (var option in MouseOptions)
+            option.PropertyChanged += OnMouseOptionChanged;
     }
 
     public ObservableCollection<PlaygroundCollector> Collectors { get; }
+    public IReadOnlyList<CollectionOptionViewModel> MouseOptions { get; }
+    private PlaygroundCollector MouseCollector => Collectors.Single(collector => collector.Instance.Metadata.Id == "mouse-activity");
     public ObservableCollection<string> Activity { get; } = [];
     [ObservableProperty] public partial string Summary { get; set; } = "Select a collector to test it.";
 
@@ -37,10 +45,17 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
     private async Task BackAsync()
     {
         _closed = true;
+        foreach (var option in MouseOptions)
+            option.PropertyChanged -= OnMouseOptionChanged;
         foreach (var collector in Collectors)
         {
-            collector.Instance.EventProduced -= OnCollectorEvent;
-            await collector.Instance.DisposeAsync();
+            await collector.Gate.WaitAsync();
+            try
+            {
+                collector.Instance.EventProduced -= OnCollectorEvent;
+                await collector.Instance.DisposeAsync();
+            }
+            finally { collector.Gate.Release(); }
         }
         _close();
     }
@@ -56,11 +71,18 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
     private async Task OnCollectorChangedAsync(PlaygroundCollector collector, bool selected)
     {
         if (_closed) return;
-
+        await collector.Gate.WaitAsync();
         try
         {
+            if (_closed || selected != collector.IsSelected) return;
             if (selected)
             {
+                if (collector.IsMouse && !BuildMouseOptions().HasEventType)
+                {
+                    collector.Status = "Choose event type";
+                    Summary = "Select at least one mouse event type.";
+                    return;
+                }
                 await collector.Instance.StartAsync();
                 collector.Status = "Running";
                 Summary = $"{collector.Name} is running.";
@@ -85,13 +107,75 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
             collector.Status = "Error";
             Summary = $"{collector.Name} failed: {ex.Message}";
         }
+        finally { collector.Gate.Release(); }
+    }
+
+    private void OnMouseOptionChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(CollectionOptionViewModel.IsEnabled) || _closed) return;
+        MouseCollector.RefreshOptionsPreview();
+        _ = ApplyMouseOptionsAsync();
+    }
+
+    private async Task ApplyMouseOptionsAsync()
+    {
+        var collector = MouseCollector;
+        await collector.Gate.WaitAsync();
+        try
+        {
+            if (_closed) return;
+            var options = BuildMouseOptions();
+            await collector.Instance.StopAsync();
+            collector.Instance.EventProduced -= OnCollectorEvent;
+            await collector.Instance.DisposeAsync();
+            if (!options.HasEventType)
+            {
+                collector.Status = "Choose event type";
+                Summary = "Select at least one mouse event type.";
+                return;
+            }
+
+            var next = new MouseActivityCollector(options);
+            next.EventProduced += OnCollectorEvent;
+            collector.ReplaceInstance(next);
+            if (collector.IsSelected)
+            {
+                await next.StartAsync();
+                collector.Status = "Running";
+                Summary = "Mouse activity restarted with the selected options.";
+                AddActivity($"{DateTime.Now:HH:mm:ss}  Mouse activity: options updated");
+            }
+            else
+            {
+                collector.Status = "Off";
+            }
+        }
+        catch (Exception ex)
+        {
+            collector.Status = "Error";
+            Summary = $"Mouse activity failed: {ex.Message}";
+        }
+        finally { collector.Gate.Release(); }
+    }
+
+    private MouseCollectionOptions BuildMouseOptions()
+    {
+        bool Enabled(string id) => MouseOptions.First(option => option.Id == id).IsEnabled;
+        return new MouseCollectionOptions
+        {
+            Clicks = Enabled("clicks"), DoubleClicks = Enabled("doubleClicks"),
+            Scroll = Enabled("scroll"), Movement = Enabled("movement"),
+            Coordinates = Enabled("coordinates"), ApplicationName = Enabled("applicationName"),
+            WindowTitle = Enabled("windowTitle")
+        };
     }
 
     private void OnCollectorEvent(object? sender, CollectorEvent e)
     {
         Dispatcher.UIThread.Post(() =>
         {
-            if (_closed || !Collectors.Any(collector => collector.IsSelected && collector.Instance.Metadata.Id == e.CollectorId))
+            if (_closed || !Collectors.Any(collector => collector.IsSelected &&
+                ReferenceEquals(collector.Instance, sender) && collector.Instance.Metadata.Id == e.CollectorId))
                 return;
             var details = string.Join(", ", e.Data.Select(field => $"{field.Key}: {field.Value}"));
             AddActivity($"{e.Timestamp:HH:mm:ss}  {e.CollectorId}: {e.EventType} ({details})");
@@ -108,17 +192,27 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
 public partial class PlaygroundCollector : ObservableObject
 {
     private readonly Func<PlaygroundCollector, bool, Task> _onChanged;
+    private ICollector _instance;
 
-    public PlaygroundCollector(ICollector instance, Func<PlaygroundCollector, bool, Task> onChanged)
+    public PlaygroundCollector(ICollector instance, Func<PlaygroundCollector, bool, Task> onChanged,
+        IReadOnlyList<CollectionOptionViewModel>? options = null)
     {
-        Instance = instance;
+        _instance = instance;
         _onChanged = onChanged;
+        Options = options ?? [];
     }
 
-    public ICollector Instance { get; }
+    public ICollector Instance => _instance;
+    public IReadOnlyList<CollectionOptionViewModel> Options { get; }
+    public string OptionsPreview => string.Join(" · ", Options.Where(option => option.IsEnabled).Select(option => option.Name));
+    public SemaphoreSlim Gate { get; } = new(1, 1);
     public string Name => Instance.Metadata.Name;
     public string Description => Instance.Metadata.Description;
     public bool IsSensitive => Instance.Metadata.IsSensitive;
+    public bool IsMouse => Instance.Metadata.Id == "mouse-activity";
+
+    public void ReplaceInstance(ICollector instance) => _instance = instance;
+    public void RefreshOptionsPreview() => OnPropertyChanged(nameof(OptionsPreview));
 
     [ObservableProperty] public partial bool IsSelected { get; set; }
     [ObservableProperty] public partial string Status { get; set; } = "Off";

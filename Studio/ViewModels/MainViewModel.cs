@@ -6,6 +6,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Studio.Models;
+using OpenStudyKit.Collectors;
 
 namespace Studio.ViewModels;
 
@@ -15,6 +16,16 @@ public partial class MainViewModel : ViewModelBase
 
     public MainViewModel()
     {
+        MouseEventOptions = BuildMouseOptions("Event");
+        MousePositionOptions = BuildMouseOptions("Position");
+        MouseApplicationOptions = BuildMouseOptions("Application context");
+        MouseWindowOptions = BuildMouseOptions("Window context");
+        foreach (var option in AllMouseOptions)
+            option.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(CollectionOptionViewModel.IsEnabled))
+                    OnPropertyChanged(nameof(MouseOptionsPreview));
+            };
         WeeklyDays =
         [
             new(DayOfWeek.Monday, "Monday"), new(DayOfWeek.Tuesday, "Tuesday"),
@@ -33,6 +44,14 @@ public partial class MainViewModel : ViewModelBase
     }
 
     public ObservableCollection<ResearchProject> Projects { get; } = [];
+    public IReadOnlyList<CollectionOptionViewModel> MouseEventOptions { get; }
+    public IReadOnlyList<CollectionOptionViewModel> MousePositionOptions { get; }
+    public IReadOnlyList<CollectionOptionViewModel> MouseApplicationOptions { get; }
+    public IReadOnlyList<CollectionOptionViewModel> MouseWindowOptions { get; }
+    private IEnumerable<CollectionOptionViewModel> AllMouseOptions => MouseEventOptions
+        .Concat(MousePositionOptions).Concat(MouseApplicationOptions).Concat(MouseWindowOptions);
+    public string MouseOptionsPreview => string.Join(" · ", AllMouseOptions
+        .Where(option => option.IsEnabled).Select(option => option.Name));
     public ObservableCollection<ScheduleDay> WeeklyDays { get; }
     public bool HasNoProjects => Projects.Count == 0;
     public string[] Steps { get; } =
@@ -220,6 +239,8 @@ public partial class MainViewModel : ViewModelBase
         IsProjectCreated = false;
         CreatedProject = null;
         CollectWindowActivity = CollectMouseActivity = CollectIdleActivity = CollectKeyboardMetadata = CollectTimer = false;
+        foreach (var option in AllMouseOptions)
+            option.IsEnabled = MouseCollectionSchema.Options.First(definition => definition.Id == option.Id).DefaultEnabled;
         foreach (var day in WeeklyDays)
         {
             day.IsEnabled = false;
@@ -297,6 +318,7 @@ public partial class MainViewModel : ViewModelBase
                         Day = day.Day, StartTime = day.StartTime!.Value, EndTime = day.EndTime!.Value
                     }).ToList() : [],
                 CollectWindowActivity = CollectWindowActivity, CollectMouseActivity = CollectMouseActivity,
+                MouseOptions = BuildMouseConfiguration(),
                 CollectIdleActivity = CollectIdleActivity, CollectKeyboardMetadata = CollectKeyboardMetadata,
                 CollectTimer = CollectTimer,
                 DataDestination = DataDestinationIndex switch { 1 => "Sqlite", 2 => "Remote", _ => "Csv" },
@@ -359,6 +381,8 @@ public partial class MainViewModel : ViewModelBase
             3 when IsWeeklyMode && WeeklyDays.Any(day => day.IsEnabled &&
                 (!day.StartTime.HasValue || !day.EndTime.HasValue || day.EndTime <= day.StartTime))
                 => "Each selected day needs an end time later than its start time.",
+            4 when CollectMouseActivity && !BuildMouseConfiguration().HasEventType
+                => "Select at least one mouse event type.",
             5 when IsRemoteDestination && !IsValidEndpoint(DatabaseApiUrl, DatabasePort)
                 => "Enter a valid HTTPS database API URL and port (1-65535).",
             6 when IsTextConsent && string.IsNullOrWhiteSpace(ConsentText) => "Enter consent text.",
@@ -379,4 +403,20 @@ public partial class MainViewModel : ViewModelBase
         parsed.Scheme == Uri.UriSchemeHttps && parsed.UserInfo.Length == 0 &&
         parsed.Query.Length == 0 && parsed.Fragment.Length == 0 &&
         (parsed.IsDefaultPort || parsed.Port == (int)port);
+
+    private static IReadOnlyList<CollectionOptionViewModel> BuildMouseOptions(string category) =>
+        MouseCollectionSchema.Options.Where(option => option.Category == category)
+            .Select(option => new CollectionOptionViewModel(option)).ToArray();
+
+    private MouseCollectionOptions BuildMouseConfiguration()
+    {
+        bool Enabled(string id) => AllMouseOptions.First(option => option.Id == id).IsEnabled;
+        return new MouseCollectionOptions
+        {
+            Clicks = Enabled("clicks"), DoubleClicks = Enabled("doubleClicks"),
+            Scroll = Enabled("scroll"), Movement = Enabled("movement"),
+            Coordinates = Enabled("coordinates"), ApplicationName = Enabled("applicationName"),
+            WindowTitle = Enabled("windowTitle")
+        };
+    }
 }

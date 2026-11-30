@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="Collectors/Collectors.csproj" />
+  <Project Path="Processing/Processing.csproj" />
   <Project Path="Studio/Studio.csproj" />
 </Solution>

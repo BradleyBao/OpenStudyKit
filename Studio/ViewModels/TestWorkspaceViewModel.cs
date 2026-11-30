@@ -5,6 +5,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Studio.Models;
+using OpenStudyKit.Collectors;
 
 namespace Studio.ViewModels;
 
@@ -16,9 +17,12 @@ public partial class TestWorkspaceViewModel : ViewModelBase
     {
         Project = project;
         _close = close;
+        CollectorItems = BuildCollectorItems(project);
     }
 
     public ResearchProject Project { get; }
+    public IReadOnlyList<CollectorOverviewItem> CollectorItems { get; }
+    public bool HasCollectors => CollectorItems.Count > 0;
 
     [ObservableProperty] public partial int SelectedTabIndex { get; set; }
     [ObservableProperty] public partial string TestMessage { get; set; } = "";
@@ -43,6 +47,62 @@ public partial class TestWorkspaceViewModel : ViewModelBase
         ? Project.ConsentText : ConsentDetail;
     public string CollectorSummary => SelectedCollectors(Project) is { Count: > 0 } collectors
             ? string.Join(", ", collectors) : "No collectors selected";
+    public string MouseOptionsSummary => !Project.CollectMouseActivity ? "" : string.Join(" · ", new[]
+    {
+        (Project.MouseOptions.Clicks, "Click"), (Project.MouseOptions.DoubleClicks, "Double-click"),
+        (Project.MouseOptions.Scroll, "Scroll"), (Project.MouseOptions.Movement, "Movement"),
+        (Project.MouseOptions.Coordinates, "Coordinates"), (Project.MouseOptions.ApplicationName, "Application name"),
+        (Project.MouseOptions.WindowTitle, "Window title")
+    }.Where(option => option.Item1).Select(option => option.Item2));
+
+    private static IReadOnlyList<CollectorOverviewItem> BuildCollectorItems(ResearchProject project)
+    {
+        var items = new List<CollectorOverviewItem>();
+        if (project.CollectWindowActivity)
+            items.Add(new("Window activity", "Foreground application changes", "Implementation pending",
+            [
+                new("Event", "Foreground application change", "Planned", "Medium"),
+                new("Timing", "Change timestamp", "Planned", "Low to medium")
+            ]));
+
+        if (project.CollectMouseActivity)
+        {
+            var options = project.MouseOptions ?? MouseCollectionSchema.Defaults;
+            bool Enabled(string id) => id switch
+            {
+                "clicks" => options.Clicks,
+                "doubleClicks" => options.DoubleClicks,
+                "scroll" => options.Scroll,
+                "movement" => options.Movement,
+                "coordinates" => options.Coordinates,
+                "applicationName" => options.ApplicationName,
+                "windowTitle" => options.WindowTitle,
+                _ => false
+            };
+            var subitems = new List<CollectorOverviewOption>
+            {
+                new("Timing", "Event timestamp", "Always included", "Low to medium")
+            };
+            subitems.AddRange(MouseCollectionSchema.Options.Select(option =>
+                new CollectorOverviewOption(option.Category, option.Name,
+                    Enabled(option.Id) ? "On" : "Off", option.PrivacyRisk)));
+            items.Add(new("Mouse activity", "Mouse event and context options", "Implementation pending", subitems));
+        }
+
+        if (project.CollectIdleActivity)
+            items.Add(new("Idle activity", "Inactivity periods", "Implementation pending",
+            [new("Event", "Idle period", "Planned", "Low to medium")]));
+
+        if (project.CollectKeyboardMetadata)
+            items.Add(new("Keyboard metadata", "Optional metadata without typed text", "Implementation pending",
+            [new("Event", "Keyboard event metadata", "Planned; consent required", "High")]));
+
+        if (project.CollectTimer)
+            items.Add(new("Experiment timer", "Elapsed experiment time", "Available in Playground",
+            [new("Timing", "Elapsed seconds", "On", "Low")]));
+
+        return items;
+    }
 
     [RelayCommand]
     private void Back() => _close();

@@ -39,6 +39,48 @@
                                 <TextBlock Grid.Row="4" Text="DATA STORAGE" Classes="testLabel"/><TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding StorageDetail}" Classes="testValue" TextWrapping="Wrap"/>
                                 <TextBlock Grid.Row="5" Text="DISTRIBUTION" Classes="testLabel"/><TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding ServerDetail}" Classes="testValue" TextWrapping="Wrap"/>
                             </Grid>
+                            <StackPanel Spacing="5" IsVisible="{Binding Project.CollectMouseActivity}">
+                                <TextBlock Text="MOUSE OPTIONS" Classes="testLabel"/>
+                                <TextBlock Text="{Binding MouseOptionsSummary}" Classes="testValue" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem Header="Collector Overview">
+                    <ScrollViewer>
+                        <StackPanel Spacing="16" Margin="4,24,8,20" MaxWidth="820" HorizontalAlignment="Left">
+                            <TextBlock Text="Collector Overview" Classes="testHeading"/>
+                            <TextBlock Text="No collectors are enabled for this research project." Foreground="{DynamicResource MutedTextBrush}" IsVisible="{Binding !HasCollectors}"/>
+                            <ItemsControl ItemsSource="{Binding CollectorItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:CollectorOverviewItem">
+                                        <StackPanel Spacing="10" Margin="0,0,0,24">
+                                            <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,12">
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                                    <StackPanel Spacing="4">
+                                                        <TextBlock Text="{Binding Name}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                                        <TextBlock Text="{Binding Description}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"/>
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1" Text="{Binding ImplementationStatus}" Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Center"/>
+                                                </Grid>
+                                            </Border>
+                                            <ItemsControl ItemsSource="{Binding Options}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:CollectorOverviewOption">
+                                                        <Grid ColumnDefinitions="130,*,110,120" ColumnSpacing="12" Margin="12,5,0,5">
+                                                            <TextBlock Text="{Binding Category}" Classes="testLabel" VerticalAlignment="Center"/>
+                                                            <TextBlock Grid.Column="1" Text="{Binding Name}" Classes="testValue" TextWrapping="Wrap"/>
+                                                            <TextBlock Grid.Column="2" Text="{Binding State}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                            <TextBlock Grid.Column="3" Text="{Binding PrivacyRisk}" Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>

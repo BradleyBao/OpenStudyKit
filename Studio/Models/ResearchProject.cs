@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenStudyKit.Collectors;
 
 namespace Studio.Models;
 
@@ -16,6 +17,7 @@ public sealed class ResearchProject
     public List<WeeklySession> WeeklySessions { get; init; } = [];
     public bool CollectWindowActivity { get; init; }
     public bool CollectMouseActivity { get; init; }
+    public MouseCollectionOptions MouseOptions { get; init; } = new();
     public bool CollectIdleActivity { get; init; }
     public bool CollectKeyboardMetadata { get; init; }
     public bool CollectTimer { get; init; }

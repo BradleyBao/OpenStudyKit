@@ -157,6 +157,57 @@
                             <TextBlock Text="All collectors are off by default. Collection requires participant consent and any necessary system permissions." Classes="muted" TextWrapping="Wrap"/>
                             <CheckBox IsChecked="{Binding CollectWindowActivity}" Content="Window activity - foreground app changes and timestamps"/>
                             <CheckBox IsChecked="{Binding CollectMouseActivity}" Content="Mouse activity - click and scroll events"/>
+                            <StackPanel IsVisible="{Binding CollectMouseActivity}" Spacing="12" Margin="24,0,0,8">
+                                <TextBlock Text="Event types" Classes="label"/>
+                                <ItemsControl ItemsSource="{Binding MouseEventOptions}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:CollectionOptionViewModel">
+                                            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,7">
+                                                <CheckBox IsChecked="{Binding IsEnabled}" Content="{Binding Name}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding PrivacyRisk}" Classes="muted" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="Timing" Classes="label"/>
+                                <TextBlock Text="Event timestamp is always recorded." Classes="muted" TextWrapping="Wrap"/>
+                                <TextBlock Text="Position" Classes="label"/>
+                                <ItemsControl ItemsSource="{Binding MousePositionOptions}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:CollectionOptionViewModel">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <CheckBox IsChecked="{Binding IsEnabled}" Content="{Binding Name}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding PrivacyRisk}" Classes="muted" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="Application context" Classes="label"/>
+                                <ItemsControl ItemsSource="{Binding MouseApplicationOptions}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:CollectionOptionViewModel">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <CheckBox IsChecked="{Binding IsEnabled}" Content="{Binding Name}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding PrivacyRisk}" Classes="muted" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="Window context" Classes="label"/>
+                                <ItemsControl ItemsSource="{Binding MouseWindowOptions}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:CollectionOptionViewModel">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <CheckBox IsChecked="{Binding IsEnabled}" Content="{Binding Name}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding PrivacyRisk}" Classes="muted" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="Window titles may contain sensitive information." Classes="muted" TextWrapping="Wrap"/>
+                                <TextBlock Text="Current configuration" Classes="label"/>
+                                <TextBlock Text="{Binding MouseOptionsPreview}" TextWrapping="Wrap"/>
+                            </StackPanel>
                             <CheckBox IsChecked="{Binding CollectIdleActivity}" Content="Idle activity - inactivity periods"/>
                             <CheckBox IsChecked="{Binding CollectKeyboardMetadata}" Content="Keyboard metadata - optional; no typed text"/>
                             <CheckBox IsChecked="{Binding CollectTimer}" Content="Experiment timer - elapsed time"/>
@@ -246,6 +297,7 @@
                             <StackPanel Spacing="4">
                                 <TextBlock Text="Window activity" IsVisible="{Binding CollectWindowActivity}"/>
                                 <TextBlock Text="Mouse activity" IsVisible="{Binding CollectMouseActivity}"/>
+                                <TextBlock Text="{Binding MouseOptionsPreview}" IsVisible="{Binding CollectMouseActivity}" Classes="muted" TextWrapping="Wrap" Margin="12,0,0,4"/>
                                 <TextBlock Text="Idle activity" IsVisible="{Binding CollectIdleActivity}"/>
                                 <TextBlock Text="Keyboard metadata" IsVisible="{Binding CollectKeyboardMetadata}"/>
                                 <TextBlock Text="Experiment timer" IsVisible="{Binding CollectTimer}"/>

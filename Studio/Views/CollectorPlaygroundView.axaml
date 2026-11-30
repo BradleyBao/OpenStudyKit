@@ -34,12 +34,32 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:PlaygroundCollector">
                                 <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,18">
-                                    <Grid ColumnDefinitions="*,130" ColumnSpacing="12">
+                                    <Grid ColumnDefinitions="*,130" RowDefinitions="Auto,Auto" ColumnSpacing="12">
                                         <StackPanel Spacing="5">
                                             <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" FontWeight="SemiBold"/>
                                             <TextBlock Text="{Binding Description}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" Margin="25,0,0,0"/>
                                         </StackPanel>
                                         <TextBlock Grid.Column="1" Text="{Binding Status}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" IsVisible="{Binding IsMouse}" Spacing="9" Margin="25,12,0,0">
+                                                <TextBlock Text="COLLECTION OPTIONS" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource MutedTextBrush}"/>
+                                                <ItemsControl ItemsSource="{Binding Options}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:CollectionOptionViewModel">
+                                                            <StackPanel Spacing="2" Margin="0,0,0,8">
+                                                                <CheckBox IsChecked="{Binding IsEnabled}">
+                                                                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+                                                                </CheckBox>
+                                                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="24,0,0,0">
+                                                                    <TextBlock Text="{Binding Category}" Foreground="{DynamicResource MutedTextBrush}" FontSize="11"/>
+                                                                    <TextBlock Text="{Binding PrivacyRisk}" Foreground="{DynamicResource MutedTextBrush}" FontSize="11"/>
+                                                                </StackPanel>
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBlock Text="Timestamp is always included." Foreground="{DynamicResource MutedTextBrush}" FontSize="11"/>
+                                                <TextBlock Text="{Binding OptionsPreview}" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" FontSize="12"/>
+                                        </StackPanel>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
@@ -52,7 +72,7 @@
             <Border Grid.Column="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0" Padding="26,0,0,0">
                 <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14">
                     <TextBlock Text="Activity" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                    <TextBlock Grid.Row="1" Text="Timer events appear here. Other collectors are pending implementation." Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"/>
+                    <TextBlock Grid.Row="1" Text="Mouse options apply immediately. Changing them while running restarts collection." Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"/>
                     <ScrollViewer Grid.Row="2">
                         <ItemsControl ItemsSource="{Binding Activity}">
                             <ItemsControl.ItemTemplate>
