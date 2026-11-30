@@ -8,30 +8,30 @@
         <ResourceDictionary>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="PageBackgroundBrush" Color="#F5F7F6"/>
+                    <SolidColorBrush x:Key="PageBackgroundBrush" Color="#F7F8F9"/>
                     <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF"/>
-                    <SolidColorBrush x:Key="SidebarBrush" Color="#EDF3EF"/>
-                    <SolidColorBrush x:Key="BorderBrush" Color="#DCE6DF"/>
-                    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#18342D"/>
-                    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#38554B"/>
-                    <SolidColorBrush x:Key="MutedTextBrush" Color="#64766F"/>
-                    <SolidColorBrush x:Key="AccentBrush" Color="#146B52"/>
+                    <SolidColorBrush x:Key="SidebarBrush" Color="#F1F3F5"/>
+                    <SolidColorBrush x:Key="BorderBrush" Color="#D8DDE2"/>
+                    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#20262C"/>
+                    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#48525C"/>
+                    <SolidColorBrush x:Key="MutedTextBrush" Color="#68737D"/>
+                    <SolidColorBrush x:Key="AccentBrush" Color="#303942"/>
                     <SolidColorBrush x:Key="AccentTextBrush" Color="#FFFFFF"/>
-                    <SolidColorBrush x:Key="SecondaryButtonBrush" Color="#E0EBE4"/>
-                    <SolidColorBrush x:Key="ErrorBrush" Color="#B43D35"/>
+                    <SolidColorBrush x:Key="SecondaryButtonBrush" Color="#ECEFF1"/>
+                    <SolidColorBrush x:Key="ErrorBrush" Color="#A53A3A"/>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="PageBackgroundBrush" Color="#101915"/>
-                    <SolidColorBrush x:Key="SurfaceBrush" Color="#1B2B23"/>
-                    <SolidColorBrush x:Key="SidebarBrush" Color="#16251D"/>
-                    <SolidColorBrush x:Key="BorderBrush" Color="#355044"/>
-                    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#F0F6F1"/>
-                    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#C7D9CD"/>
-                    <SolidColorBrush x:Key="MutedTextBrush" Color="#A0B8A7"/>
-                    <SolidColorBrush x:Key="AccentBrush" Color="#58CDA1"/>
-                    <SolidColorBrush x:Key="AccentTextBrush" Color="#10241A"/>
-                    <SolidColorBrush x:Key="SecondaryButtonBrush" Color="#2B4537"/>
-                    <SolidColorBrush x:Key="ErrorBrush" Color="#FF9A8C"/>
+                    <SolidColorBrush x:Key="PageBackgroundBrush" Color="#191B1D"/>
+                    <SolidColorBrush x:Key="SurfaceBrush" Color="#222528"/>
+                    <SolidColorBrush x:Key="SidebarBrush" Color="#202326"/>
+                    <SolidColorBrush x:Key="BorderBrush" Color="#393F44"/>
+                    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#F2F4F5"/>
+                    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#CFD4D8"/>
+                    <SolidColorBrush x:Key="MutedTextBrush" Color="#A5ADB4"/>
+                    <SolidColorBrush x:Key="AccentBrush" Color="#DCE1E5"/>
+                    <SolidColorBrush x:Key="AccentTextBrush" Color="#202427"/>
+                    <SolidColorBrush x:Key="SecondaryButtonBrush" Color="#32383D"/>
+                    <SolidColorBrush x:Key="ErrorBrush" Color="#F19A9A"/>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>

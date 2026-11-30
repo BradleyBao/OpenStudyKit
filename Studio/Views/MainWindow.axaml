@@ -9,30 +9,28 @@
         Background="{DynamicResource PageBackgroundBrush}" FontFamily="Inter, sans-serif">
     <Window.Styles>
         <Style Selector="TextBlock"><Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/></Style>
-        <Style Selector="TextBlock.h1"><Setter Property="FontSize" Value="27"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
-        <Style Selector="TextBlock.h2"><Setter Property="FontSize" Value="19"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
-        <Style Selector="TextBlock.label"><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/></Style>
-        <Style Selector="TextBlock.muted"><Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}"/></Style>
-        <Style Selector="Button.primary"><Setter Property="Background" Value="{DynamicResource AccentBrush}"/><Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/><Setter Property="Padding" Value="18,10"/><Setter Property="CornerRadius" Value="5"/></Style>
-        <Style Selector="Button.secondary"><Setter Property="Background" Value="{DynamicResource SecondaryButtonBrush}"/><Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/><Setter Property="Padding" Value="18,10"/><Setter Property="CornerRadius" Value="5"/></Style>
+        <Style Selector="TextBlock.h1"><Setter Property="FontSize" Value="23"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+        <Style Selector="TextBlock.h2"><Setter Property="FontSize" Value="17"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+        <Style Selector="TextBlock.label"><Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/></Style>
+        <Style Selector="TextBlock.muted"><Setter Property="FontSize" Value="12"/><Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}"/></Style>
+        <Style Selector="Button.primary"><Setter Property="Background" Value="{DynamicResource AccentBrush}"/><Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/><Setter Property="Padding" Value="15,8"/><Setter Property="CornerRadius" Value="3"/></Style>
+        <Style Selector="Button.secondary"><Setter Property="Background" Value="{DynamicResource SecondaryButtonBrush}"/><Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/><Setter Property="Padding" Value="15,8"/><Setter Property="CornerRadius" Value="3"/></Style>
         <Style Selector="TextBox"><Setter Property="Width" Value="420"/><Setter Property="Height" Value="40"/><Setter Property="HorizontalAlignment" Value="Left"/><Setter Property="CornerRadius" Value="4"/></Style>
     </Window.Styles>
 
-    <Grid RowDefinitions="64,*">
-        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="32,0">
+    <Grid RowDefinitions="56,*">
+        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="24,0">
             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                    <Border Background="{DynamicResource AccentBrush}" Width="29" Height="29" CornerRadius="5">
-                        <TextBlock Text="O" Foreground="{DynamicResource AccentTextBrush}" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <TextBlock Text="OpenStudyKit" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                    <TextBlock Text="STUDIO" Classes="label" VerticalAlignment="Center" Margin="6,1,0,0"/>
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <TextBlock Text="OpenStudyKit" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <Border Width="1" Height="18" Background="{DynamicResource BorderBrush}" VerticalAlignment="Center"/>
+                    <TextBlock Text="STUDIO" Classes="label" VerticalAlignment="Center"/>
                 </StackPanel>
                 <TextBlock Grid.Column="1" Text="Researcher workspace" Classes="muted" VerticalAlignment="Center"/>
             </Grid>
         </Border>
 
-        <Grid Grid.Row="1" IsVisible="{Binding IsProjectGridVisible}" Margin="32,30" RowDefinitions="Auto,Auto,*">
+        <Grid Grid.Row="1" IsVisible="{Binding IsProjectGridVisible}" Margin="24,22" RowDefinitions="Auto,Auto,*">
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
                 <StackPanel Spacing="5">
                     <TextBlock Text="Research projects" Classes="h1"/>
@@ -42,22 +40,21 @@
                 <Button Grid.Column="2" Content="New project" Classes="primary" Command="{Binding StartCreatingCommand}" VerticalAlignment="Center"/>
             </Grid>
             <TextBlock Grid.Row="1" Text="{Binding ErrorMessage}" Foreground="{DynamicResource ErrorBrush}" Margin="0,16,0,0"/>
-            <ScrollViewer Grid.Row="2" Margin="0,20,0,0">
+            <ScrollViewer Grid.Row="2" Margin="0,12,0,0">
                 <ItemsControl ItemsSource="{Binding Projects}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="models:ResearchProject">
-                            <Button Width="300" MinHeight="186" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="20" Margin="0,0,16,16" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Click="OpenProjectClicked">
-                                <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
-                                    <TextBlock Text="RESEARCH PROJECT" Classes="label" Foreground="{DynamicResource AccentBrush}"/>
-                                    <TextBlock Grid.Row="1" Text="{Binding Name}" Classes="h2" Margin="0,12,0,4" TextWrapping="Wrap" MaxHeight="58"/>
-                                    <TextBlock Grid.Row="2" Text="{Binding Title}" Classes="muted" TextWrapping="Wrap" MaxHeight="44"/>
-                                    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
+                            <Button Width="300" MinHeight="154" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="3" Padding="16" Margin="0,0,12,12" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Click="OpenProjectClicked">
+                                <Grid RowDefinitions="Auto,Auto,*,Auto">
+                                    <TextBlock Text="{Binding Name}" Classes="h2" TextWrapping="Wrap" MaxHeight="48"/>
+                                    <TextBlock Grid.Row="1" Text="{Binding Title}" Classes="muted" TextWrapping="Wrap" MaxHeight="36" Margin="0,4,0,0"/>
+                                    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,14,0,0">
                                         <TextBlock Text="{Binding TimingLabel}" Classes="muted"/>
                                         <TextBlock Text="|" Classes="muted"/>
                                         <TextBlock Text="{Binding StorageLabel}" Classes="muted"/>
                                     </StackPanel>
-                                    <Grid Grid.Row="4" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+                                    <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,12,0,0">
                                         <TextBlock Text="{Binding Researcher}" Classes="muted" TextTrimming="CharacterEllipsis"/>
                                         <TextBlock Grid.Column="1" Text="{Binding CreatedDate}" Classes="muted"/>
                                     </Grid>
@@ -81,20 +78,20 @@
             <views:CollectorPlaygroundView DataContext="{Binding Playground}"/>
         </Border>
 
-        <Grid Grid.Row="1" IsVisible="{Binding IsCreating}" ColumnDefinitions="220,*">
-            <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0" Padding="24,30">
-                <StackPanel Spacing="20">
-                    <TextBlock Text="Create research project" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <Grid Grid.Row="1" IsVisible="{Binding IsCreating}" ColumnDefinitions="210,*">
+            <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0" Padding="22,24">
+                <StackPanel Spacing="16">
+                    <TextBlock Text="Project setup" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
                     <ProgressBar Minimum="0" Maximum="10" Value="{Binding StepProgress}" Height="5" Foreground="{DynamicResource AccentBrush}"/>
                     <ItemsControl ItemsSource="{Binding Steps}">
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate><TextBlock Text="{Binding}" Classes="label" Margin="0,0,0,18" TextWrapping="Wrap"/></DataTemplate>
+                            <DataTemplate><TextBlock Text="{Binding}" Classes="label" Margin="0,0,0,14" TextWrapping="Wrap"/></DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
             </Border>
 
-            <Grid Grid.Column="1" RowDefinitions="*,Auto" Margin="34,28,30,26">
+            <Grid Grid.Column="1" RowDefinitions="*,Auto" Margin="30,24,26,24">
                 <ScrollViewer Grid.Row="0">
                     <StackPanel HorizontalAlignment="Left" Spacing="17">
                         <TextBlock Text="{Binding StepCount}" Classes="label" Foreground="{DynamicResource AccentBrush}"/>

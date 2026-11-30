@@ -3,23 +3,23 @@
              xmlns:vm="using:Studio.ViewModels"
              x:Class="Studio.Views.CollectorPlaygroundView"
              x:DataType="vm:CollectorPlaygroundViewModel">
-    <Grid Margin="32,26" RowDefinitions="Auto,Auto,*" RowSpacing="22">
+    <Grid Margin="24,20" RowDefinitions="Auto,Auto,*" RowSpacing="16">
         <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="5">
-                <TextBlock Text="Collector Playground" FontSize="27" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+            <StackPanel Spacing="3">
+                <TextBlock Text="Collector Playground" FontSize="23" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
                 <TextBlock Text="Test collectors independently from research projects" Foreground="{DynamicResource MutedTextBrush}"/>
             </StackPanel>
             <Button Grid.Column="1" Content="Back to projects" Classes="secondary" Command="{Binding BackCommand}" VerticalAlignment="Center"/>
         </Grid>
 
-        <Border Grid.Row="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,18">
+        <Border Grid.Row="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,12">
             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                 <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                 <Button Grid.Column="1" Content="Clear selection" Classes="secondary" Command="{Binding ClearSelectionCommand}"/>
             </Grid>
         </Border>
 
-        <Grid Grid.Row="2" ColumnSpacing="32">
+        <Grid Grid.Row="2" ColumnSpacing="24">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MinWidth="320"/>
                 <ColumnDefinition Width="0.8*" MinWidth="240"/>
@@ -33,14 +33,14 @@
                     <ItemsControl ItemsSource="{Binding Collectors}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:PlaygroundCollector">
-                                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,18">
+                                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,13">
                                     <Grid ColumnDefinitions="*,130" RowDefinitions="Auto,Auto" ColumnSpacing="12">
                                         <StackPanel Spacing="5">
                                             <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" FontWeight="SemiBold"/>
                                             <TextBlock Text="{Binding Description}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" Margin="25,0,0,0"/>
                                         </StackPanel>
                                         <TextBlock Grid.Column="1" Text="{Binding Status}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" IsVisible="{Binding IsMouse}" Spacing="9" Margin="25,12,0,0">
+                                        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" IsVisible="{Binding IsMouse}" Spacing="7" Margin="25,10,0,0">
                                                 <TextBlock Text="COLLECTION OPTIONS" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource MutedTextBrush}"/>
                                                 <ItemsControl ItemsSource="{Binding Options}">
                                                     <ItemsControl.ItemTemplate>
@@ -69,9 +69,9 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <Border Grid.Column="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0" Padding="26,0,0,0">
+            <Border Grid.Column="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0" Padding="20,0,0,0">
                 <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14">
-                    <TextBlock Text="Activity" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                    <TextBlock Text="Activity" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
                     <TextBlock Grid.Row="1" Text="Mouse options apply immediately. Changing them while running restarts collection." Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"/>
                     <ScrollViewer Grid.Row="2">
                         <ItemsControl ItemsSource="{Binding Activity}">
