@@ -4,23 +4,13 @@
 
 **Project Name:** OpenStudyKit
 
-
-
 **Project Type:** Cross-platform Desktop Research Experiment Management & Execution Platform
-
-
 
 **Project Description:**
 
-
-
 OpenStudyKit is an extensible, cross-platform desktop research toolkit designed to help researchers create, configure, distribute, control, and manage human-computer interaction (HCI) experiments.
 
-
-
 The primary goal is NOT simply to collect desktop activity data. Instead, OpenStudyKit aims to provide an integrated infrastructure for the entire research experiment workflow, from experiment configuration and participant consent to experiment execution, behavioral data collection, and data export.
-
-
 
 The platform should be reusable across different HCI and behavioral research projects, rather than being limited to one particular experiment, such as Cyberoception.
 
@@ -31,8 +21,6 @@ OpenStudyKit will consist of two primary desktop applications.
 ### A. OpenStudyKit Studio — Researcher Edition
 
 Used by researchers to design and manage experiments.
-
-
 
 Planned functionality:
 
@@ -52,8 +40,6 @@ Planned functionality:
 ### B. OpenStudyKit Participant — Participant Edition
 
 Used by research participants to receive and execute experiments.
-
-
 
 Planned functionality:
 
@@ -76,8 +62,6 @@ The two applications should share common libraries but have separate user interf
 
 Researchers should be able to configure experiments through Studio and distribute them to participants.
 
-
-
 An experiment configuration may contain:
 
 - Experiment ID and version.
@@ -98,8 +82,6 @@ An experiment configuration may contain:
 
 Proposed file extension: `.osk`
 
-
-
 An experiment package could contain:
 
 - `manifest.json`
@@ -111,8 +93,6 @@ An experiment package could contain:
 
 The package should support cryptographic integrity and authenticity verification.
 
-
-
 Important security distinction:
 
 - Hashing: detects changes to package contents.
@@ -121,23 +101,15 @@ Important security distinction:
 
 Potential signature algorithm: Ed25519.
 
-
-
 The Participant application should reject invalid or modified signed packages.
 
-
-
 Signing keys must not be embedded in distributed experiment packages.
-
-
 
 The exact package format and cryptographic implementation remain to be designed.
 
 ## 4. Consent and Permission Management
 
 One of the important features is an integrated Consent and Permission Management system.
-
-
 
 Two concepts must be distinguished:
 
@@ -149,15 +121,9 @@ Participants should understand and agree to the research participation and appli
 
 Some Collectors may require operating system permissions, such as macOS Accessibility permissions.
 
-
-
 Research consent does not automatically grant operating system permissions.
 
-
-
 The Participant application should present data collection information in a clear and granular way.
-
-
 
 Example:
 
@@ -192,11 +158,7 @@ For each participant session, record:
 
 Consent documents can be generated automatically from the experiment configuration and Collector data schemas.
 
-
-
 However, generated documents are drafts. Researchers must review them and follow their institution's ethics review procedures.
-
-
 
 OpenStudyKit must not claim that an experiment is ethically approved simply because its consent workflow has been completed.
 
@@ -204,11 +166,7 @@ OpenStudyKit must not claim that an experiment is ethically approved simply beca
 
 Data collection should be modular and extensible.
 
-
-
 Each Collector is responsible for one specific category of behavioral data.
-
-
 
 Potential Collectors:
 
@@ -238,8 +196,6 @@ Potential Collectors:
 
 Cross-platform UI support does not guarantee identical system-level data collection capabilities.
 
-
-
 Platform-specific implementations may be necessary:
 
 - Windows: Win32 APIs and WinEventHook.
@@ -249,8 +205,6 @@ Platform-specific implementations may be necessary:
 ## 6. Experiment Control and Communication
 
 OpenStudyKit should eventually support researcher-controlled experiments.
-
-
 
 Potential commands:
 
@@ -265,11 +219,7 @@ Potential commands:
 
 Researchers should be able to monitor participant sessions.
 
-
-
 However, remote control must be limited to predefined experiment commands.
-
-
 
 The system must NOT provide arbitrary remote shell execution or unrestricted access to participants' computers.
 
@@ -293,8 +243,6 @@ Two methods are under consideration:
 
 The exact communication and distribution architecture has not yet been finalized.
 
-
-
 Potential technologies:
 
 - ASP.NET Core.
@@ -310,8 +258,6 @@ Potential technologies:
 
 **Avalonia UI**
 
-
-
 Target platforms:
 
 - Windows
@@ -319,8 +265,6 @@ Target platforms:
 - Linux
 
 The initial development focus is desktop applications.
-
-
 
 Mobile and browser support are not currently required.
 
@@ -368,9 +312,8 @@ ASP.NET Core Web API, to be implemented when remote experiment management is dev
 
 Use one Visual Studio Solution containing multiple independent Projects.
 
-
-
 Proposed structure:
+
 ```arduino
 OpenStudyKit/
 │
@@ -502,8 +445,6 @@ OpenStudyKit should follow these principles:
 
 Project philosophy:
 
-
-
 "OpenStudyKit should provide researchers with a complete, modular, privacy-preserving infrastructure for designing, distributing, executing, and managing desktop-based HCI experiments."
 
 ## 11. Current Decisions and Open Questions
@@ -541,23 +482,12 @@ Project philosophy:
 
 Please continue the discussion based on this project context.
 
-
-
 Do not assume every proposed feature must be implemented in the MVP.
-
-
 
 Prioritize architecture, security, modularity, and a realistic implementation sequence.
 
-
-
 Challenge design decisions when necessary rather than simply agreeing with every idea.
-
-
 
 Avoid overengineering the initial implementation.
 
-
-
 The immediate objective is to establish a clean, maintainable .NET Solution architecture and then progressively implement the Studio and Participant applications.
-
