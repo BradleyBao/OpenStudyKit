@@ -52,11 +52,11 @@ Session input inactivity and state changes.
 
 Idle threshold (seconds): threshold timeout, default 60 seconds.
 
-| Option | Type | Privacy Risk Level |
-| --- | -- | --- |
-| Idle threshold (seconds) | Undefined | Undefined |
-| Lock and unlock | Event | Undefined |
-| Sleep and resume | Event | Undefined |
+| Option                   | Type      | Privacy Risk Level |
+| ------------------------ | --------- | ------------------ |
+| Idle threshold (seconds) | Undefined | Undefined          |
+| Lock and unlock          | Event     | Undefined          |
+| Sleep and resume         | Event     | Undefined          |
 
 ### Support Status
 
