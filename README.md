@@ -6,7 +6,7 @@ A kit for researching purpose.
 
 | Collectors | Windows | MacOS | Plasma x11 | Plasma Wayland |
 | ---------- | ------- | ----- | ---------- | -------------- |
-| Window     | X       | X     | X          | X              |
+| Window     | O       | X     | X          | X              |
 | Mouse      | O       | X     | X          | X              |
 | Idle       | X       | X     | X          | X              |
 | Keyboard   | X       | X     | X          | X              |
