@@ -177,16 +177,16 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <TextBlock Text="Event timestamp is always included. Window titles may contain sensitive information." Classes="muted" TextWrapping="Wrap"/>
-                                <TextBlock Text="Ignore applications (one name per line)" Classes="label"/>
+                                <TextBlock Text="Ignore application names (one per line)" Classes="label"/>
                                 <TextBox Text="{Binding IgnoredWindowApplications}" PlaceholderText="dllhost&#10;ApplicationFrameHost" AcceptsReturn="True" TextWrapping="Wrap" Height="80"/>
                                 <TextBlock Text="Ignore window titles containing (one phrase per line)" Classes="label" TextWrapping="Wrap"/>
                                 <TextBox Text="{Binding IgnoredWindowTitles}" PlaceholderText="e.g. notification" AcceptsReturn="True" TextWrapping="Wrap" Height="80"/>
                                 <TextBlock Text="Application names match exactly; titles match containing text. Both ignore case." Classes="muted" TextWrapping="Wrap"/>
                                 <TextBlock Text="{Binding WindowOptionsPreview}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <CheckBox IsChecked="{Binding CollectMouseActivity}" Content="Mouse activity - click and scroll events"/>
+                            <CheckBox IsChecked="{Binding CollectMouseActivity}" Content="Mouse activity"/>
                             <StackPanel IsVisible="{Binding CollectMouseActivity}" Spacing="12" Margin="24,0,0,8">
-                                <TextBlock Text="Event types" Classes="label"/>
+                                <TextBlock Text="Events" Classes="label"/>
                                 <ItemsControl ItemsSource="{Binding MouseEventOptions}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:CollectionOptionViewModel">
@@ -233,6 +233,10 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <TextBlock Text="Window titles may contain sensitive information." Classes="muted" TextWrapping="Wrap"/>
+                                <TextBlock Text="Ignore foreground application names (one per line)" Classes="label" TextWrapping="Wrap"/>
+                                <TextBox Text="{Binding IgnoredMouseApplications}" PlaceholderText="e.g. dllhost.exe" AcceptsReturn="True" TextWrapping="Wrap" Height="80"/>
+                                <TextBlock Text="Ignore foreground titles containing (one phrase per line)" Classes="label" TextWrapping="Wrap"/>
+                                <TextBox Text="{Binding IgnoredMouseWindowTitles}" AcceptsReturn="True" TextWrapping="Wrap" Height="80"/>
                                 <TextBlock Text="Current configuration" Classes="label"/>
                                 <TextBlock Text="{Binding MouseOptionsPreview}" TextWrapping="Wrap"/>
                             </StackPanel>
@@ -331,6 +335,12 @@
                                 <TextBlock Text="{Binding WindowOptionsPreview}" IsVisible="{Binding CollectWindowActivity}" Classes="muted" TextWrapping="Wrap" Margin="12,0,0,4"/>
                                 <TextBlock Text="Mouse activity" IsVisible="{Binding CollectMouseActivity}"/>
                                 <TextBlock Text="{Binding MouseOptionsPreview}" IsVisible="{Binding CollectMouseActivity}" Classes="muted" TextWrapping="Wrap" Margin="12,0,0,4"/>
+                                <StackPanel IsVisible="{Binding CollectMouseActivity}" Margin="12,0,0,4">
+                                    <TextBlock Text="Ignored foreground application names" Classes="label"/>
+                                    <TextBlock Text="{Binding IgnoredMouseApplications}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Ignored foreground title phrases" Classes="label"/>
+                                    <TextBlock Text="{Binding IgnoredMouseWindowTitles}" TextWrapping="Wrap"/>
+                                </StackPanel>
                                 <TextBlock Text="{Binding IdleThresholdSeconds, StringFormat='Active / idle ({0} s threshold)'}" IsVisible="{Binding CollectIdleActivity}"/>
                                 <TextBlock Text="Keyboard metadata" IsVisible="{Binding CollectKeyboardMetadata}"/>
                                 <TextBlock Text="Experiment timer" IsVisible="{Binding CollectTimer}"/>

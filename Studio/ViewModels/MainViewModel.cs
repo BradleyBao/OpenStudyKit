@@ -24,7 +24,7 @@ public partial class MainViewModel : ViewModelBase
                 if (args.PropertyName == nameof(CollectionOptionViewModel.IsEnabled))
                     OnPropertyChanged(nameof(WindowOptionsPreview));
             };
-        MouseEventOptions = BuildMouseOptions("Event");
+        MouseEventOptions = BuildMouseOptions("Events");
         MousePositionOptions = BuildMouseOptions("Position");
         MouseApplicationOptions = BuildMouseOptions("Application context");
         MouseWindowOptions = BuildMouseOptions("Window context");
@@ -138,6 +138,8 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] public partial string IgnoredWindowApplications { get; set; } = "";
     [ObservableProperty] public partial string IgnoredWindowTitles { get; set; } = "";
     [ObservableProperty] public partial bool CollectMouseActivity { get; set; }
+    [ObservableProperty] public partial string IgnoredMouseWindowTitles { get; set; } = "";
+    [ObservableProperty] public partial string IgnoredMouseApplications { get; set; } = "";
     [ObservableProperty] public partial bool CollectIdleActivity { get; set; }
     [ObservableProperty] public partial decimal? IdleThresholdSeconds { get; set; } = IdleActivityCollector.DefaultThresholdSeconds;
     [ObservableProperty] public partial bool CollectKeyboardMetadata { get; set; }
@@ -257,6 +259,7 @@ public partial class MainViewModel : ViewModelBase
         CollectWindowActivity = CollectMouseActivity = CollectIdleActivity = CollectKeyboardMetadata = CollectTimer = false;
         IdleThresholdSeconds = IdleActivityCollector.DefaultThresholdSeconds;
         IgnoredWindowApplications = IgnoredWindowTitles = "";
+        IgnoredMouseWindowTitles = IgnoredMouseApplications = "";
         foreach (var option in AllWindowOptions)
             option.IsEnabled = WindowCollectionSchema.Options.First(definition => definition.Id == option.Id).DefaultEnabled;
         foreach (var option in AllMouseOptions)
@@ -466,7 +469,9 @@ public partial class MainViewModel : ViewModelBase
             Clicks = Enabled("clicks"), DoubleClicks = Enabled("doubleClicks"),
             Scroll = Enabled("scroll"), Movement = Enabled("movement"),
             Coordinates = Enabled("coordinates"), ApplicationName = Enabled("applicationName"),
-            WindowTitle = Enabled("windowTitle")
+            WindowTitle = Enabled("windowTitle"),
+            IgnoredApplicationNames = SplitFilterLines(IgnoredMouseApplications),
+            IgnoredWindowTitleContains = SplitFilterLines(IgnoredMouseWindowTitles)
         };
     }
 }

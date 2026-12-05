@@ -7,12 +7,12 @@ public static class MouseCollectionSchema
 {
     public static IReadOnlyList<CollectionOptionDefinition> Options { get; } =
     [
-        new("clicks", "Mouse clicks", "Event", "Low to medium", "Click events", true),
-        new("doubleClicks", "Double-click events", "Event", "Low to medium", "Double-click events", true),
-        new("scroll", "Scroll events", "Event", "Low to medium", "Scroll events", true),
-        new("movement", "Mouse movement", "Event", "Medium to high", "Movement events", false),
-        new("coordinates", "Mouse coordinates (X, Y)", "Position", "Medium to high", "Pointer coordinates", false),
-        new("applicationName", "Foreground application name", "Application context", "Medium", "Application name at the event", true),
+        new("clicks", "Mouse clicks", "Events", "Low to medium", "Mouse button presses classified as clicks", true),
+        new("doubleClicks", "Double-click", "Events", "Low to medium", "A second press of the same button within the Windows double-click time and distance limits", true),
+        new("scroll", "Wheel scroll", "Events", "Low to medium", "Vertical or horizontal wheel input with the scroll delta", true),
+        new("movement", "Pointer movement", "Events", "Medium to high", "Changes in pointer position", false),
+        new("coordinates", "Pointer coordinates (X, Y)", "Position", "Medium to high", "Screen coordinates at the time of the event", false),
+        new("applicationName", "Foreground application name", "Application context", "Medium", "Process name of the foreground window when the mouse input occurred", true),
         new("windowTitle", "Window title", "Window context", "High", "Potentially sensitive window title", false)
     ];
 

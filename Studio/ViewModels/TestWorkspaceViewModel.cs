@@ -51,7 +51,7 @@ public partial class TestWorkspaceViewModel : ViewModelBase
     {
         (Project.MouseOptions.Clicks, "Click"), (Project.MouseOptions.DoubleClicks, "Double-click"),
         (Project.MouseOptions.Scroll, "Scroll"), (Project.MouseOptions.Movement, "Movement"),
-        (Project.MouseOptions.Coordinates, "Coordinates"), (Project.MouseOptions.ApplicationName, "Application name"),
+        (Project.MouseOptions.Coordinates, "Coordinates"), (Project.MouseOptions.ApplicationName, "Foreground application name"),
         (Project.MouseOptions.WindowTitle, "Window title")
     }.Where(option => option.Item1).Select(option => option.Item2));
 
@@ -76,7 +76,7 @@ public partial class TestWorkspaceViewModel : ViewModelBase
                 new CollectorOverviewOption(option.Category, option.Name,
                     Enabled(option.Id) ? "On" : "Off", option.PrivacyRisk)));
             subitems.AddRange((options.IgnoredApplicationNames ?? []).Select(name =>
-                new CollectorOverviewOption("Filter", $"Ignore application: {name}", "Active", "N/A")));
+                new CollectorOverviewOption("Filter", $"Ignore window owner application name: {name}", "Active", "N/A")));
             subitems.AddRange((options.IgnoredWindowTitleContains ?? []).Select(title =>
                 new CollectorOverviewOption("Filter", $"Ignore title containing: {title}", "Active", "N/A")));
             items.Add(new("Window activity", "Foreground and window lifecycle events", "Windows implementation", subitems));
@@ -103,7 +103,11 @@ public partial class TestWorkspaceViewModel : ViewModelBase
             subitems.AddRange(MouseCollectionSchema.Options.Select(option =>
                 new CollectorOverviewOption(option.Category, option.Name,
                     Enabled(option.Id) ? "On" : "Off", option.PrivacyRisk)));
-            items.Add(new("Mouse activity", "Mouse event and context options", "Implementation pending", subitems));
+            subitems.AddRange((options.IgnoredApplicationNames ?? []).Select(name =>
+                new CollectorOverviewOption("Filter", $"Ignore foreground application name: {name}", "Active", "N/A")));
+            subitems.AddRange((options.IgnoredWindowTitleContains ?? []).Select(title =>
+                new CollectorOverviewOption("Filter", $"Ignore foreground title containing: {title}", "Active", "N/A")));
+            items.Add(new("Mouse activity", "Mouse input and optional foreground context", "Windows implementation", subitems));
         }
 
         if (project.CollectIdleActivity)
@@ -116,7 +120,7 @@ public partial class TestWorkspaceViewModel : ViewModelBase
 
         if (project.CollectKeyboardMetadata)
             items.Add(new("Keyboard metadata", "Optional metadata without typed text", "Implementation pending",
-            [new("Event", "Keyboard event metadata", "Planned; consent required", "High")]));
+            [new("Events", "Keyboard metadata", "Planned; consent required", "High")]));
 
         if (project.CollectTimer)
             items.Add(new("Experiment timer", "Elapsed experiment time", "Available in Playground",

@@ -26,7 +26,7 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
         [
             new(new TimerCollector(), OnCollectorChangedAsync),
             new(new WindowActivityCollector(), OnCollectorChangedAsync, WindowOptions, () => _ = ApplyWindowOptionsAsync()),
-            new(new MouseActivityCollector(), OnCollectorChangedAsync, MouseOptions),
+            new(new MouseActivityCollector(), OnCollectorChangedAsync, MouseOptions, () => _ = ApplyMouseOptionsAsync()),
             new(new IdleActivityCollector(), OnCollectorChangedAsync),
             new(new KeyboardMetadataCollector(), OnCollectorChangedAsync)
         ];
@@ -241,7 +241,9 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
             Clicks = Enabled("clicks"), DoubleClicks = Enabled("doubleClicks"),
             Scroll = Enabled("scroll"), Movement = Enabled("movement"),
             Coordinates = Enabled("coordinates"), ApplicationName = Enabled("applicationName"),
-            WindowTitle = Enabled("windowTitle")
+            WindowTitle = Enabled("windowTitle"),
+            IgnoredApplicationNames = SplitFilterLines(MouseCollector.IgnoredApplications),
+            IgnoredWindowTitleContains = SplitFilterLines(MouseCollector.IgnoredTitles)
         };
     }
 

@@ -2,14 +2,64 @@
 
 A kit for researching purpose.
 
-## Collector Support Status
+## Collectors
 
-| Collectors | Windows | MacOS | Plasma x11 | Plasma Wayland |
-| ---------- | ------- | ----- | ---------- | -------------- |
-| Window     | O       | X     | X          | X              |
-| Mouse      | O       | X     | X          | X              |
-| Presence   | O       | X     | X          | X              |
-| Keyboard   | X       | X     | X          | X              |
+### Functions
+
+#### Window Activity
+
+Foreground window and lifecycle events
+
+| Option | Type | Privacy Risk Level | 
+| ------ | ---- | ------------------ | 
+| Event timestamp | Timing | Low to medium | 
+| Foreground window changes | Events | Medium | 
+| Window created | Event | Medium |
+| Window destroyed | Event | Medium |
+| Window minimized | Event | Low to medium |
+| Window restored | Event | Low to medium |
+| Application name | Context | Medium |
+| Process ID | Context | Medium |
+| Window title | Context | High |
+
+This collector can be filtered via Window Event Filters: 
+
+- Ignore application names: ignore events from applications via matching applicationName. 
+- Ignore titles containing: ignore events from applications via checking keywords contained in titles. 
+
+#### Mouse Activity
+
+Records selected clicks, double-clicks, wheel scrolling, and pointer movement, with optional coordinates and foreground window details.  
+
+| Option | Type | Privacy Risk Level |
+| ----- | ---- | ---- |
+| Mouse clicks | Event | Low to medium |
+| Double-clicks | Event | Low to medium |
+| Scroll | Event | Low to medium |
+| Mouse movement | Event | Medium to high |
+| Mouse coordinates (X, Y) | Position | Medium to high |
+| Application name | Application Context | Medium |
+| Window title | Window context | High |
+
+This collector can be filtered via Mouse Event Filters: 
+
+- Ignore application names: ignore events from applications via matching applicationName. 
+- Ignore titles containing: ignore events from applications via checking keywords contained in titles. 
+
+#### Active / Idle
+
+Session input inactivity and state changes. 
+
+Idle threshold (seconds): threshold timeout, default 60 seconds. 
+
+### Support Status
+
+| Collector | Windows | MacOS | Plasma x11 | Plasma Wayland |
+| --------- | ------- | ----- | ---------- | -------------- |
+| Window    | O       | X     | X          | X              |
+| Mouse     | O       | X     | X          | X              |
+| Presence  | O       | X     | X          | X              |
+| Keyboard  | X       | X     | X          | X              |
 
 - X: Either not supported or not implemented yet.
 - P: Partially implemented.

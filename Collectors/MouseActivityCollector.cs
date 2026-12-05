@@ -216,7 +216,7 @@ public sealed class MouseActivityCollector : CollectorBase
     private long _lastClickTime;
 
     public MouseActivityCollector(MouseCollectionOptions? options = null) : base(new CollectorMetadata(
-        "mouse-activity", "Mouse activity", "Click and scroll events",
+        "mouse-activity", "Mouse activity", "Records selected clicks, double-clicks, wheel scrolling, and pointer movement, with optional coordinates and foreground window details.",
         false, ["Windows"], [],
         [
             new CollectorField("timestamp", "datetime", "Event time; always recorded"),
@@ -258,7 +258,9 @@ public sealed class MouseActivityCollector : CollectorBase
                     type is NativeMethods.WM_MOUSEWHEEL or NativeMethods.WM_MOUSEHWHEEL && !Options.Scroll)
                     return;
                 events.Writer.TryWrite(new MouseInput(type, x, y, wheelDelta, clockTicks,
-                    Options.ApplicationName || Options.WindowTitle ? NativeMethods.GetForegroundWindow() : IntPtr.Zero));
+                    Options.ApplicationName || Options.WindowTitle || Options.IgnoredWindowTitleContains is { Count: > 0 }
+                        || Options.IgnoredApplicationNames is { Count: > 0 }
+                        ? NativeMethods.GetForegroundWindow() : IntPtr.Zero));
             };
             tracker.MouseEvent += handler;
 
@@ -326,6 +328,42 @@ public sealed class MouseActivityCollector : CollectorBase
     {
         await foreach (var input in reader.ReadAllAsync().ConfigureAwait(false))
         {
+            string? applicationName = null;
+            if (input.ForegroundWindow != IntPtr.Zero &&
+                (Options.ApplicationName || Options.IgnoredApplicationNames is { Count: > 0 }))
+            {
+                NativeMethods.GetWindowThreadProcessId(input.ForegroundWindow, out var processId);
+                try
+                {
+                    using var process = Process.GetProcessById(checked((int)processId));
+                    applicationName = process.ProcessName;
+                }
+                catch (ArgumentException) { }
+                catch (InvalidOperationException) { }
+                catch (Win32Exception) { }
+            }
+
+            if (WindowEventFilter.MatchesApplicationName(applicationName, Options.IgnoredApplicationNames))
+            {
+                _lastClickType = 0;
+                continue;
+            }
+
+            string? windowTitle = null;
+            if (input.ForegroundWindow != IntPtr.Zero &&
+                (Options.WindowTitle || Options.IgnoredWindowTitleContains is { Count: > 0 }))
+            {
+                var title = new System.Text.StringBuilder(512);
+                if (NativeMethods.GetWindowText(input.ForegroundWindow, title, title.Capacity) > 0)
+                    windowTitle = title.ToString();
+            }
+
+            if (WindowEventFilter.MatchesTitle(windowTitle, Options.IgnoredWindowTitleContains))
+            {
+                _lastClickType = 0;
+                continue;
+            }
+
             var eventType = GetEventType(input);
             if (eventType is null) continue;
 
@@ -338,31 +376,11 @@ public sealed class MouseActivityCollector : CollectorBase
             if (eventType == "scroll")
                 data["wheelDelta"] = input.WheelDelta.ToString(CultureInfo.InvariantCulture);
 
-            if (Options.ApplicationName || Options.WindowTitle)
-            {
-                var window = input.ForegroundWindow;
-                if (window != IntPtr.Zero)
-                {
-                    if (Options.ApplicationName)
-                    {
-                        NativeMethods.GetWindowThreadProcessId(window, out var processId);
-                        try
-                        {
-                            using var process = Process.GetProcessById(checked((int)processId));
-                            data["applicationName"] = process.ProcessName;
-                        }
-                        catch (ArgumentException) { }
-                        catch (InvalidOperationException) { }
-                        catch (Win32Exception) { }
-                    }
-                    if (Options.WindowTitle)
-                    {
-                        var title = new System.Text.StringBuilder(512);
-                        if (NativeMethods.GetWindowText(window, title, title.Capacity) > 0)
-                            data["windowTitle"] = title.ToString();
-                    }
-                }
-            }
+            if (Options.ApplicationName && applicationName is not null)
+                data["applicationName"] = applicationName;
+
+            if (Options.WindowTitle && windowTitle is not null)
+                data["windowTitle"] = windowTitle;
 
             Publish(eventType, data);
         }

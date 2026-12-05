@@ -9,7 +9,7 @@ public static class WindowCollectionSchema
         new("close", "Window destroyed", "Events", "Medium", "Top-level window destroyed", false),
         new("minimize", "Window minimized", "Events", "Low to medium", "Window minimized", true),
         new("restore", "Window restored", "Events", "Low to medium", "Window restored", true),
-        new("applicationName", "Application name", "Context", "Medium", "Process name", true),
+        new("applicationName", "Window owner application name", "Context", "Medium", "Process name of the window that generated the event", true),
         new("processId", "Process ID", "Context", "Medium", "Operating system process ID", false),
         new("windowTitle", "Window title", "Context", "High", "May contain document names or personal information", false)
     ];
