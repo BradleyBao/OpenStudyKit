@@ -240,10 +240,12 @@
                                 <TextBlock Text="Current configuration" Classes="label"/>
                                 <TextBlock Text="{Binding MouseOptionsPreview}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <CheckBox IsChecked="{Binding CollectIdleActivity}" Content="Active / idle"/>
+                            <CheckBox IsChecked="{Binding CollectIdleActivity}" Content="Session Activity"/>
                             <StackPanel IsVisible="{Binding CollectIdleActivity}" Spacing="6" Margin="24,0,0,8">
                                 <TextBlock Text="Idle threshold (seconds)" Classes="label"/>
                                 <NumericUpDown Value="{Binding IdleThresholdSeconds}" Minimum="1" Maximum="3600" Increment="1" Width="150" HorizontalAlignment="Left"/>
+                                <CheckBox Content="Lock and unlock" IsChecked="{Binding RecordSessionLock}"/>
+                                <CheckBox Content="Sleep and resume" IsChecked="{Binding RecordSystemSleep}"/>
                             </StackPanel>
                             <CheckBox IsChecked="{Binding CollectKeyboardMetadata}" Content="Keyboard metadata - optional; no typed text"/>
                             <CheckBox IsChecked="{Binding CollectTimer}" Content="Experiment timer - elapsed time"/>
@@ -341,7 +343,11 @@
                                     <TextBlock Text="Ignored foreground title phrases" Classes="label"/>
                                     <TextBlock Text="{Binding IgnoredMouseWindowTitles}" TextWrapping="Wrap"/>
                                 </StackPanel>
-                                <TextBlock Text="{Binding IdleThresholdSeconds, StringFormat='Active / idle ({0} s threshold)'}" IsVisible="{Binding CollectIdleActivity}"/>
+                                <TextBlock Text="{Binding IdleThresholdSeconds, StringFormat='Session Activity ({0} s threshold)'}" IsVisible="{Binding CollectIdleActivity}"/>
+                                <StackPanel IsVisible="{Binding CollectIdleActivity}" Margin="12,0,0,4">
+                                    <TextBlock Text="Lock and unlock" IsVisible="{Binding RecordSessionLock}" Classes="muted"/>
+                                    <TextBlock Text="Sleep and resume" IsVisible="{Binding RecordSystemSleep}" Classes="muted"/>
+                                </StackPanel>
                                 <TextBlock Text="Keyboard metadata" IsVisible="{Binding CollectKeyboardMetadata}"/>
                                 <TextBlock Text="Experiment timer" IsVisible="{Binding CollectTimer}"/>
                             </StackPanel>

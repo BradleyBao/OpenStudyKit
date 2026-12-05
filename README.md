@@ -46,11 +46,17 @@ This collector can be filtered via Mouse Event Filters:
 - Ignore application names: ignore events from applications via matching applicationName.
 - Ignore titles containing: ignore events from applications via checking keywords contained in titles.
 
-#### Active / Idle
+#### Session Activity
 
 Session input inactivity and state changes.
 
 Idle threshold (seconds): threshold timeout, default 60 seconds.
+
+| Option | Type | Privacy Risk Level |
+| --- | -- | --- |
+| Idle threshold (seconds) | Undefined | Undefined |
+| Lock and unlock | Event | Undefined |
+| Sleep and resume | Event | Undefined |
 
 ### Support Status
 

@@ -141,6 +141,8 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] public partial string IgnoredMouseWindowTitles { get; set; } = "";
     [ObservableProperty] public partial string IgnoredMouseApplications { get; set; } = "";
     [ObservableProperty] public partial bool CollectIdleActivity { get; set; }
+    [ObservableProperty] public partial bool RecordSessionLock { get; set; }
+    [ObservableProperty] public partial bool RecordSystemSleep { get; set; }
     [ObservableProperty] public partial decimal? IdleThresholdSeconds { get; set; } = IdleActivityCollector.DefaultThresholdSeconds;
     [ObservableProperty] public partial bool CollectKeyboardMetadata { get; set; }
     [ObservableProperty] public partial bool CollectTimer { get; set; }
@@ -257,6 +259,7 @@ public partial class MainViewModel : ViewModelBase
         IsProjectCreated = false;
         CreatedProject = null;
         CollectWindowActivity = CollectMouseActivity = CollectIdleActivity = CollectKeyboardMetadata = CollectTimer = false;
+        RecordSessionLock = RecordSystemSleep = false;
         IdleThresholdSeconds = IdleActivityCollector.DefaultThresholdSeconds;
         IgnoredWindowApplications = IgnoredWindowTitles = "";
         IgnoredMouseWindowTitles = IgnoredMouseApplications = "";
@@ -344,6 +347,8 @@ public partial class MainViewModel : ViewModelBase
                 WindowOptions = BuildWindowConfiguration(),
                 MouseOptions = BuildMouseConfiguration(),
                 CollectIdleActivity = CollectIdleActivity, CollectKeyboardMetadata = CollectKeyboardMetadata,
+                RecordSessionLock = CollectIdleActivity && RecordSessionLock,
+                RecordSystemSleep = CollectIdleActivity && RecordSystemSleep,
                 IdleThresholdSeconds = CollectIdleActivity
                     ? (int)IdleThresholdSeconds!.Value : IdleActivityCollector.DefaultThresholdSeconds,
                 CollectTimer = CollectTimer,

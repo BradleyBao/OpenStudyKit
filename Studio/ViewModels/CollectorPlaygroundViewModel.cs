@@ -96,7 +96,8 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
 
                     collector.Instance.EventProduced -= OnCollectorEvent;
                     await collector.Instance.DisposeAsync();
-                    var next = new IdleActivityCollector((int)collector.IdleThresholdSeconds.Value);
+                    var next = new IdleActivityCollector((int)collector.IdleThresholdSeconds.Value,
+                        collector.RecordSessionLock, collector.RecordSystemSleep);
                     next.EventProduced += OnCollectorEvent;
                     collector.ReplaceInstance(next);
                 }
@@ -279,7 +280,8 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
                 ("window-activity", "close") => "destroyed",
                 _ => e.EventType
             };
-            AddActivity($"{e.Timestamp:HH:mm:ss}  {e.CollectorId}: {eventName} ({details})");
+            var collectorName = e.CollectorId == "idle-activity" ? "session-activity" : e.CollectorId;
+            AddActivity($"{e.Timestamp:HH:mm:ss}  {collectorName}: {eventName} ({details})");
         });
     }
 
@@ -321,6 +323,8 @@ public partial class PlaygroundCollector : ObservableObject
     public void RefreshOptionsPreview() => OnPropertyChanged(nameof(OptionsPreview));
 
     [ObservableProperty] public partial bool IsSelected { get; set; }
+    [ObservableProperty] public partial bool RecordSessionLock { get; set; }
+    [ObservableProperty] public partial bool RecordSystemSleep { get; set; }
     [ObservableProperty] public partial decimal? IdleThresholdSeconds { get; set; } = IdleActivityCollector.DefaultThresholdSeconds;
     [ObservableProperty] public partial string Status { get; set; } = "Off";
     [ObservableProperty] public partial string IgnoredApplications { get; set; } = "";

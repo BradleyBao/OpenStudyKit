@@ -8,8 +8,11 @@ public abstract class CollectorBase(CollectorMetadata metadata) : ICollector
 
     protected void Publish(string eventType, IReadOnlyDictionary<string, string> data)
     {
-        EventProduced?.Invoke(this, new CollectorEvent(Metadata.Id, eventType, DateTimeOffset.UtcNow, data));
+        Publish(eventType, data, DateTimeOffset.UtcNow);
     }
+
+    protected void Publish(string eventType, IReadOnlyDictionary<string, string> data, DateTimeOffset timestamp) =>
+        EventProduced?.Invoke(this, new CollectorEvent(Metadata.Id, eventType, timestamp, data));
 
     public abstract Task StartAsync(CancellationToken cancellationToken = default);
     public abstract Task StopAsync();
