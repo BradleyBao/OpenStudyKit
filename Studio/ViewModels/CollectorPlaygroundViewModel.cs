@@ -84,6 +84,23 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
             if (_closed || selected != collector.IsSelected) return;
             if (selected)
             {
+                if (collector.IsIdle)
+                {
+                    if (collector.IdleThresholdSeconds is not (>= 1 and <= 3600) ||
+                        decimal.Truncate(collector.IdleThresholdSeconds.Value) != collector.IdleThresholdSeconds.Value)
+                    {
+                        collector.Status = "Invalid threshold";
+                        Summary = "Enter a whole idle threshold from 1 to 3600 seconds.";
+                        return;
+                    }
+
+                    collector.Instance.EventProduced -= OnCollectorEvent;
+                    await collector.Instance.DisposeAsync();
+                    var next = new IdleActivityCollector((int)collector.IdleThresholdSeconds.Value);
+                    next.EventProduced += OnCollectorEvent;
+                    collector.ReplaceInstance(next);
+                }
+
                 if (collector.IsMouse && !BuildMouseOptions().HasEventType)
                 {
                     collector.Status = "Choose event type";
@@ -295,12 +312,14 @@ public partial class PlaygroundCollector : ObservableObject
     public bool IsSensitive => Instance.Metadata.IsSensitive;
     public bool IsMouse => Instance.Metadata.Id == "mouse-activity";
     public bool IsWindow => Instance.Metadata.Id == "window-activity";
+    public bool IsIdle => Instance.Metadata.Id == "idle-activity";
     public bool IsConfigurable => IsMouse || IsWindow;
 
     public void ReplaceInstance(ICollector instance) => _instance = instance;
     public void RefreshOptionsPreview() => OnPropertyChanged(nameof(OptionsPreview));
 
     [ObservableProperty] public partial bool IsSelected { get; set; }
+    [ObservableProperty] public partial decimal? IdleThresholdSeconds { get; set; } = IdleActivityCollector.DefaultThresholdSeconds;
     [ObservableProperty] public partial string Status { get; set; } = "Off";
     [ObservableProperty] public partial string IgnoredApplications { get; set; } = "";
     [ObservableProperty] public partial string IgnoredTitles { get; set; } = "";

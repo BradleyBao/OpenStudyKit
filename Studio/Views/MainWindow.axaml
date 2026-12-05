@@ -236,7 +236,11 @@
                                 <TextBlock Text="Current configuration" Classes="label"/>
                                 <TextBlock Text="{Binding MouseOptionsPreview}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <CheckBox IsChecked="{Binding CollectIdleActivity}" Content="Idle activity - inactivity periods"/>
+                            <CheckBox IsChecked="{Binding CollectIdleActivity}" Content="Active / idle"/>
+                            <StackPanel IsVisible="{Binding CollectIdleActivity}" Spacing="6" Margin="24,0,0,8">
+                                <TextBlock Text="Idle threshold (seconds)" Classes="label"/>
+                                <NumericUpDown Value="{Binding IdleThresholdSeconds}" Minimum="1" Maximum="3600" Increment="1" Width="150" HorizontalAlignment="Left"/>
+                            </StackPanel>
                             <CheckBox IsChecked="{Binding CollectKeyboardMetadata}" Content="Keyboard metadata - optional; no typed text"/>
                             <CheckBox IsChecked="{Binding CollectTimer}" Content="Experiment timer - elapsed time"/>
                         </StackPanel>
@@ -327,7 +331,7 @@
                                 <TextBlock Text="{Binding WindowOptionsPreview}" IsVisible="{Binding CollectWindowActivity}" Classes="muted" TextWrapping="Wrap" Margin="12,0,0,4"/>
                                 <TextBlock Text="Mouse activity" IsVisible="{Binding CollectMouseActivity}"/>
                                 <TextBlock Text="{Binding MouseOptionsPreview}" IsVisible="{Binding CollectMouseActivity}" Classes="muted" TextWrapping="Wrap" Margin="12,0,0,4"/>
-                                <TextBlock Text="Idle activity" IsVisible="{Binding CollectIdleActivity}"/>
+                                <TextBlock Text="{Binding IdleThresholdSeconds, StringFormat='Active / idle ({0} s threshold)'}" IsVisible="{Binding CollectIdleActivity}"/>
                                 <TextBlock Text="Keyboard metadata" IsVisible="{Binding CollectKeyboardMetadata}"/>
                                 <TextBlock Text="Experiment timer" IsVisible="{Binding CollectTimer}"/>
                             </StackPanel>

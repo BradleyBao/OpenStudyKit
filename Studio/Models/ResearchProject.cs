@@ -20,6 +20,7 @@ public sealed class ResearchProject
     public bool CollectMouseActivity { get; init; }
     public MouseCollectionOptions MouseOptions { get; init; } = new();
     public bool CollectIdleActivity { get; init; }
+    public int IdleThresholdSeconds { get; init; } = IdleActivityCollector.DefaultThresholdSeconds;
     public bool CollectKeyboardMetadata { get; init; }
     public bool CollectTimer { get; init; }
     public string DataDestination { get; init; } = "Csv";

@@ -107,8 +107,12 @@ public partial class TestWorkspaceViewModel : ViewModelBase
         }
 
         if (project.CollectIdleActivity)
-            items.Add(new("Idle activity", "Inactivity periods", "Implementation pending",
-            [new("Event", "Idle period", "Planned", "Low to medium")]));
+            items.Add(new("Active / idle", "Session input inactivity and state changes", "Windows implementation",
+            [
+                new("Events", "Initial state and transitions", "On", "Low to medium"),
+                new("Timing", "Idle threshold (seconds)", project.IdleThresholdSeconds.ToString(), "N/A"),
+                new("Timing", "Seconds since last input", "On", "Low to medium")
+            ]));
 
         if (project.CollectKeyboardMetadata)
             items.Add(new("Keyboard metadata", "Optional metadata without typed text", "Implementation pending",
@@ -159,7 +163,7 @@ public partial class TestWorkspaceViewModel : ViewModelBase
         var collectors = new List<string>();
         if (project.CollectWindowActivity) collectors.Add("Window activity");
         if (project.CollectMouseActivity) collectors.Add("Mouse activity");
-        if (project.CollectIdleActivity) collectors.Add("Idle activity");
+        if (project.CollectIdleActivity) collectors.Add("Active / idle");
         if (project.CollectKeyboardMetadata) collectors.Add("Keyboard metadata");
         if (project.CollectTimer) collectors.Add("Experiment timer");
         return collectors;

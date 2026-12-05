@@ -139,6 +139,7 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] public partial string IgnoredWindowTitles { get; set; } = "";
     [ObservableProperty] public partial bool CollectMouseActivity { get; set; }
     [ObservableProperty] public partial bool CollectIdleActivity { get; set; }
+    [ObservableProperty] public partial decimal? IdleThresholdSeconds { get; set; } = IdleActivityCollector.DefaultThresholdSeconds;
     [ObservableProperty] public partial bool CollectKeyboardMetadata { get; set; }
     [ObservableProperty] public partial bool CollectTimer { get; set; }
 
@@ -254,6 +255,7 @@ public partial class MainViewModel : ViewModelBase
         IsProjectCreated = false;
         CreatedProject = null;
         CollectWindowActivity = CollectMouseActivity = CollectIdleActivity = CollectKeyboardMetadata = CollectTimer = false;
+        IdleThresholdSeconds = IdleActivityCollector.DefaultThresholdSeconds;
         IgnoredWindowApplications = IgnoredWindowTitles = "";
         foreach (var option in AllWindowOptions)
             option.IsEnabled = WindowCollectionSchema.Options.First(definition => definition.Id == option.Id).DefaultEnabled;
@@ -339,6 +341,8 @@ public partial class MainViewModel : ViewModelBase
                 WindowOptions = BuildWindowConfiguration(),
                 MouseOptions = BuildMouseConfiguration(),
                 CollectIdleActivity = CollectIdleActivity, CollectKeyboardMetadata = CollectKeyboardMetadata,
+                IdleThresholdSeconds = CollectIdleActivity
+                    ? (int)IdleThresholdSeconds!.Value : IdleActivityCollector.DefaultThresholdSeconds,
                 CollectTimer = CollectTimer,
                 DataDestination = DataDestinationIndex switch { 1 => "Sqlite", 2 => "Remote", _ => "Csv" },
                 DatabaseApiUrl = IsRemoteDestination ? DatabaseApiUrl.Trim() : "",
@@ -400,6 +404,9 @@ public partial class MainViewModel : ViewModelBase
             3 when IsWeeklyMode && WeeklyDays.Any(day => day.IsEnabled &&
                 (!day.StartTime.HasValue || !day.EndTime.HasValue || day.EndTime <= day.StartTime))
                 => "Each selected day needs an end time later than its start time.",
+            4 when CollectIdleActivity && (IdleThresholdSeconds is not (>= 1 and <= 3600) ||
+                decimal.Truncate(IdleThresholdSeconds.Value) != IdleThresholdSeconds.Value)
+                => "Enter a whole idle threshold from 1 to 3600 seconds.",
             4 when CollectMouseActivity && !BuildMouseConfiguration().HasEventType
                 => "Select at least one mouse event type.",
             4 when CollectWindowActivity && !BuildWindowConfiguration().HasEventType

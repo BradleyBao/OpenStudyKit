@@ -38,6 +38,10 @@
                                         <StackPanel Spacing="5">
                                             <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" FontWeight="SemiBold"/>
                                             <TextBlock Text="{Binding Description}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" Margin="25,0,0,0"/>
+                                            <StackPanel IsVisible="{Binding IsIdle}" Spacing="4" Margin="25,4,0,0">
+                                                <TextBlock Text="Idle threshold (seconds)" TextWrapping="Wrap"/>
+                                                <NumericUpDown Value="{Binding IdleThresholdSeconds}" IsEnabled="{Binding !IsSelected}" Minimum="1" Maximum="3600" Increment="1" Width="130" HorizontalAlignment="Left"/>
+                                            </StackPanel>
                                         </StackPanel>
                                         <TextBlock Grid.Column="1" Text="{Binding Status}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                         <StackPanel Grid.Row="1" Grid.ColumnSpan="2" IsVisible="{Binding IsConfigurable}" Spacing="7" Margin="25,10,0,0">
