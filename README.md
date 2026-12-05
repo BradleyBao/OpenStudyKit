@@ -4,6 +4,8 @@ A kit for researching purpose.
 
 ## Collectors
 
+See the [native collectors guide](docs/native-collectors.md) for DLL builds, Python examples, and the C API.
+
 ### Functions
 
 #### OpenStudyLog
@@ -78,6 +80,7 @@ Idle threshold (seconds): threshold timeout, default 60 seconds.
 | Window    | O       | X     | X          | X              |
 | Mouse     | O       | X     | X          | X              |
 | Presence  | O       | X     | X          | X              |
+| Session   | O       | X     | X          | X              |
 | Keyboard  | X       | X     | X          | X              |
 
 - X: Either not supported or not implemented yet.
