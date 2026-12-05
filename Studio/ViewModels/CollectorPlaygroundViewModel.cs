@@ -44,6 +44,7 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
     private PlaygroundCollector MouseCollector => Collectors.Single(collector => collector.Instance.Metadata.Id == "mouse-activity");
     private PlaygroundCollector WindowCollector => Collectors.Single(collector => collector.Instance.Metadata.Id == "window-activity");
     public ObservableCollection<string> Activity { get; } = [];
+    [ObservableProperty] public partial bool ShowOpenStudyLog { get; set; } = true;
     [ObservableProperty] public partial string Summary { get; set; } = "Select a collector to test it.";
 
     [RelayCommand]
@@ -59,9 +60,13 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
             await collector.Gate.WaitAsync();
             try
             {
+                try { await StopRunAsync(collector, "playground-closed"); }
+                catch (Exception) { /* The run already reported the stop failure. */ }
+
                 collector.Instance.EventProduced -= OnCollectorEvent;
                 await collector.Instance.DisposeAsync();
             }
+            catch (Exception error) { Summary = $"{collector.Name} cleanup failed: {error.Message}"; }
             finally { collector.Gate.Release(); }
         }
         _close();
@@ -94,6 +99,7 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
                         return;
                     }
 
+                    await StopRunAsync(collector, "configuration-changed");
                     collector.Instance.EventProduced -= OnCollectorEvent;
                     await collector.Instance.DisposeAsync();
                     var next = new IdleActivityCollector((int)collector.IdleThresholdSeconds.Value,
@@ -114,24 +120,24 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
                     Summary = "Select at least one window event type.";
                     return;
                 }
-                await collector.Instance.StartAsync();
+                await StartRunAsync(collector);
                 collector.Status = "Running";
                 Summary = $"{collector.Name} is running.";
-                AddActivity($"{DateTime.Now:HH:mm:ss}  {collector.Name}: started");
+
             }
             else
             {
-                await collector.Instance.StopAsync();
+                await StopRunAsync(collector, "manual");
                 collector.Status = "Off";
                 Summary = $"{collector.Name} is off.";
-                AddActivity($"{DateTime.Now:HH:mm:ss}  {collector.Name}: stopped");
+
             }
         }
         catch (NotImplementedException)
         {
             collector.Status = "Not implemented";
             Summary = $"{collector.Name} is selected. Collection has not started.";
-            AddActivity($"{DateTime.Now:HH:mm:ss}  {collector.Name}: test unavailable");
+
         }
         catch (Exception ex)
         {
@@ -163,7 +169,7 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
         {
             if (_closed) return;
             var options = BuildWindowOptions();
-            await collector.Instance.StopAsync();
+            await StopRunAsync(collector, "configuration-changed");
             collector.Instance.EventProduced -= OnCollectorEvent;
             await collector.Instance.DisposeAsync();
             if (!options.HasEventType)
@@ -178,10 +184,10 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
             collector.ReplaceInstance(next);
             if (collector.IsSelected)
             {
-                await next.StartAsync();
+                await StartRunAsync(collector);
                 collector.Status = "Running";
                 Summary = "Window activity restarted with the selected options.";
-                AddActivity($"{DateTime.Now:HH:mm:ss}  Window activity: options updated");
+
             }
             else collector.Status = "Off";
         }
@@ -201,7 +207,7 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
         {
             if (_closed) return;
             var options = BuildMouseOptions();
-            await collector.Instance.StopAsync();
+            await StopRunAsync(collector, "configuration-changed");
             collector.Instance.EventProduced -= OnCollectorEvent;
             await collector.Instance.DisposeAsync();
             if (!options.HasEventType)
@@ -216,10 +222,10 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
             collector.ReplaceInstance(next);
             if (collector.IsSelected)
             {
-                await next.StartAsync();
+                await StartRunAsync(collector);
                 collector.Status = "Running";
                 Summary = "Mouse activity restarted with the selected options.";
-                AddActivity($"{DateTime.Now:HH:mm:ss}  Mouse activity: options updated");
+
             }
             else
             {
@@ -273,16 +279,49 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
             if (_closed || !Collectors.Any(collector => collector.IsSelected &&
                 ReferenceEquals(collector.Instance, sender) && collector.Instance.Metadata.Id == e.CollectorId))
                 return;
-            var details = string.Join(", ", e.Data.Select(field => $"{field.Key}: {field.Value}"));
-            var eventName = (e.CollectorId, e.EventType) switch
-            {
-                ("window-activity", "open") => "created",
-                ("window-activity", "close") => "destroyed",
-                _ => e.EventType
-            };
-            var collectorName = e.CollectorId == "idle-activity" ? "session-activity" : e.CollectorId;
-            AddActivity($"{e.Timestamp:HH:mm:ss}  {collectorName}: {eventName} ({details})");
+            ShowEvent(e);
         });
+    }
+
+    private async Task StartRunAsync(PlaygroundCollector collector)
+    {
+        var run = new CollectorRun(collector.Instance, e => Dispatcher.UIThread.Post(() =>
+        {
+            if (ShowOpenStudyLog) ShowEvent(e);
+            if (e.EventType == "collector-error" && e.Data["phase"] == "runtime" &&
+                collector.Run?.Id.ToString("D") == e.Data["runtime_id"])
+            {
+                collector.Status = "Error";
+                Summary = $"{collector.Name} failed while running.";
+            }
+        }));
+        collector.Run = run;
+        try { await run.StartAsync(); }
+        catch
+        {
+            collector.Run = null;
+            throw;
+        }
+    }
+
+    private static async Task StopRunAsync(PlaygroundCollector collector, string reason)
+    {
+        if (collector.Run is not { } run) return;
+        await run.StopAsync(reason);
+        collector.Run = null;
+    }
+
+    private void ShowEvent(CollectorEvent e)
+    {
+        var details = string.Join(", ", e.Data.Select(field => $"{field.Key}: {field.Value}"));
+        var eventName = (e.CollectorId, e.EventType) switch
+        {
+            ("window-activity", "open") => "created",
+            ("window-activity", "close") => "destroyed",
+            _ => e.EventType
+        };
+        var collectorName = e.CollectorId == "idle-activity" ? "session-activity" : e.CollectorId;
+        AddActivity($"{e.Timestamp.UtcDateTime:HH:mm:ss.fff} UTC  {collectorName}: {eventName} ({details})");
     }
 
     private void AddActivity(string message)
@@ -308,6 +347,7 @@ public partial class PlaygroundCollector : ObservableObject
     }
 
     public ICollector Instance => _instance;
+    public CollectorRun? Run { get; set; }
     public IReadOnlyList<CollectionOptionViewModel> Options { get; }
     public string OptionsPreview => string.Join(" · ", Options.Where(option => option.IsEnabled).Select(option => option.Name));
     public SemaphoreSlim Gate { get; } = new(1, 1);

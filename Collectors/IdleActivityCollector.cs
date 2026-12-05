@@ -13,6 +13,7 @@ public sealed class IdleActivityCollector : CollectorBase
     private readonly SemaphoreSlim _lifecycle = new(1, 1);
     private CancellationTokenSource? _session;
     private Task? _worker;
+    public override Task? BackgroundWork => _worker;
     private bool _disposed;
     private readonly bool _recordLock;
     private readonly bool _recordSleep;

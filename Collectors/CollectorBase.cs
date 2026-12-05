@@ -4,6 +4,7 @@ public abstract class CollectorBase(CollectorMetadata metadata) : ICollector
 {
     public CollectorMetadata Metadata { get; } = metadata;
     public bool IsRunning { get; protected set; }
+    public virtual Task? BackgroundWork => null;
     public event EventHandler<CollectorEvent>? EventProduced;
 
     protected void Publish(string eventType, IReadOnlyDictionary<string, string> data)

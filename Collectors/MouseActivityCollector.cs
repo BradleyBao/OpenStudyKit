@@ -208,6 +208,7 @@ public sealed class MouseActivityCollector : CollectorBase
     private WindowsMouseTracker? _tracker;
     private Channel<MouseInput>? _events;
     private Task? _processor;
+    public override Task? BackgroundWork => _processor;
     private Action<int, int, int, int, long>? _handler;
     private bool _disposed;
     private int _lastClickType;

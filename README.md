@@ -6,9 +6,23 @@ A kit for researching purpose.
 
 ### Functions
 
+#### OpenStudyLog
+
+Show OpenStudyKit events for collector starts, stops, and errors. Each entry identifies the collector and its run. 
+
+| Option | Type |
+| --- | --- |
+| Event timestamp | Timing |
+| collector-started | Event |
+| collector-stopped | Event |
+| collector-error | Event |
+| collector_id | Context |
+| runtime_id | Context | 
+
+
 #### Window Activity
 
-Foreground window and lifecycle events
+Foreground window and lifecycle events.
 
 | Option                    | Type    | Privacy Risk Level |
 | ------------------------- | ------- | ------------------ |

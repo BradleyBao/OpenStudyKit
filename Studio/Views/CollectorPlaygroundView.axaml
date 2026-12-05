@@ -30,6 +30,12 @@
                         <TextBlock Text="COLLECTORS" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource MutedTextBrush}"/>
                         <TextBlock Grid.Column="1" Text="STATUS" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource MutedTextBrush}"/>
                     </Grid>
+                    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,13">
+                        <StackPanel Spacing="5">
+                            <CheckBox Content="OpenStudyLog" IsChecked="{Binding ShowOpenStudyLog}" FontWeight="SemiBold"/>
+                            <TextBlock Text="Show system events for collector starts, stops, and errors. Each entry identifies the collector and its run." Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" Margin="25,0,0,0"/>
+                        </StackPanel>
+                    </Border>
                     <ItemsControl ItemsSource="{Binding Collectors}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:PlaygroundCollector">
@@ -92,7 +98,7 @@
 
             <Border Grid.Column="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0" Padding="20,0,0,0">
                 <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14">
-                    <TextBlock Text="Activity" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
+                    <TextBlock Text="Activity" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center"/>
                     <TextBlock Grid.Row="1" Text="Window and mouse options apply immediately. Changes while running restart collection." Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"/>
                     <ScrollViewer Grid.Row="2">
                         <ItemsControl ItemsSource="{Binding Activity}">

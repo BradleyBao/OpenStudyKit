@@ -9,6 +9,7 @@ public sealed class TimerCollector : ICollector
     private readonly Lock _gate = new();
     private CancellationTokenSource? _stopSource;
     private Task? _runTask;
+    public Task? BackgroundWork => _runTask;
     private bool _disposed;
 
     public TimerCollector(TimeSpan? interval = null)
