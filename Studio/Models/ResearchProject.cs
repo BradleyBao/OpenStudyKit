@@ -16,6 +16,7 @@ public sealed class ResearchProject
     public string TimingMode { get; init; } = "Duration";
     public List<WeeklySession> WeeklySessions { get; init; } = [];
     public bool CollectWindowActivity { get; init; }
+    public WindowCollectionOptions WindowOptions { get; init; } = new();
     public bool CollectMouseActivity { get; init; }
     public MouseCollectionOptions MouseOptions { get; init; } = new();
     public bool CollectIdleActivity { get; init; }

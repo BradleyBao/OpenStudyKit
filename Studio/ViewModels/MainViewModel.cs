@@ -16,6 +16,14 @@ public partial class MainViewModel : ViewModelBase
 
     public MainViewModel()
     {
+        WindowEventOptions = BuildWindowOptions("Events");
+        WindowContextOptions = BuildWindowOptions("Context");
+        foreach (var option in AllWindowOptions)
+            option.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(CollectionOptionViewModel.IsEnabled))
+                    OnPropertyChanged(nameof(WindowOptionsPreview));
+            };
         MouseEventOptions = BuildMouseOptions("Event");
         MousePositionOptions = BuildMouseOptions("Position");
         MouseApplicationOptions = BuildMouseOptions("Application context");
@@ -44,6 +52,11 @@ public partial class MainViewModel : ViewModelBase
     }
 
     public ObservableCollection<ResearchProject> Projects { get; } = [];
+    public IReadOnlyList<CollectionOptionViewModel> WindowEventOptions { get; }
+    public IReadOnlyList<CollectionOptionViewModel> WindowContextOptions { get; }
+    private IEnumerable<CollectionOptionViewModel> AllWindowOptions => WindowEventOptions.Concat(WindowContextOptions);
+    public string WindowOptionsPreview => string.Join(" · ", AllWindowOptions
+        .Where(option => option.IsEnabled).Select(option => option.Name));
     public IReadOnlyList<CollectionOptionViewModel> MouseEventOptions { get; }
     public IReadOnlyList<CollectionOptionViewModel> MousePositionOptions { get; }
     public IReadOnlyList<CollectionOptionViewModel> MouseApplicationOptions { get; }
@@ -122,6 +135,8 @@ public partial class MainViewModel : ViewModelBase
     // TODO (Studio): Populate these demonstration choices from shared collector metadata.
     // TODO (Participant): Start only consented collectors after permission checks when that app exists.
     [ObservableProperty] public partial bool CollectWindowActivity { get; set; }
+    [ObservableProperty] public partial string IgnoredWindowApplications { get; set; } = "";
+    [ObservableProperty] public partial string IgnoredWindowTitles { get; set; } = "";
     [ObservableProperty] public partial bool CollectMouseActivity { get; set; }
     [ObservableProperty] public partial bool CollectIdleActivity { get; set; }
     [ObservableProperty] public partial bool CollectKeyboardMetadata { get; set; }
@@ -239,6 +254,9 @@ public partial class MainViewModel : ViewModelBase
         IsProjectCreated = false;
         CreatedProject = null;
         CollectWindowActivity = CollectMouseActivity = CollectIdleActivity = CollectKeyboardMetadata = CollectTimer = false;
+        IgnoredWindowApplications = IgnoredWindowTitles = "";
+        foreach (var option in AllWindowOptions)
+            option.IsEnabled = WindowCollectionSchema.Options.First(definition => definition.Id == option.Id).DefaultEnabled;
         foreach (var option in AllMouseOptions)
             option.IsEnabled = MouseCollectionSchema.Options.First(definition => definition.Id == option.Id).DefaultEnabled;
         foreach (var day in WeeklyDays)
@@ -318,6 +336,7 @@ public partial class MainViewModel : ViewModelBase
                         Day = day.Day, StartTime = day.StartTime!.Value, EndTime = day.EndTime!.Value
                     }).ToList() : [],
                 CollectWindowActivity = CollectWindowActivity, CollectMouseActivity = CollectMouseActivity,
+                WindowOptions = BuildWindowConfiguration(),
                 MouseOptions = BuildMouseConfiguration(),
                 CollectIdleActivity = CollectIdleActivity, CollectKeyboardMetadata = CollectKeyboardMetadata,
                 CollectTimer = CollectTimer,
@@ -383,6 +402,8 @@ public partial class MainViewModel : ViewModelBase
                 => "Each selected day needs an end time later than its start time.",
             4 when CollectMouseActivity && !BuildMouseConfiguration().HasEventType
                 => "Select at least one mouse event type.",
+            4 when CollectWindowActivity && !BuildWindowConfiguration().HasEventType
+                => "Select at least one window event type.",
             5 when IsRemoteDestination && !IsValidEndpoint(DatabaseApiUrl, DatabasePort)
                 => "Enter a valid HTTPS database API URL and port (1-65535).",
             6 when IsTextConsent && string.IsNullOrWhiteSpace(ConsentText) => "Enter consent text.",
@@ -407,6 +428,28 @@ public partial class MainViewModel : ViewModelBase
     private static IReadOnlyList<CollectionOptionViewModel> BuildMouseOptions(string category) =>
         MouseCollectionSchema.Options.Where(option => option.Category == category)
             .Select(option => new CollectionOptionViewModel(option)).ToArray();
+
+    private static IReadOnlyList<CollectionOptionViewModel> BuildWindowOptions(string category) =>
+        WindowCollectionSchema.Options.Where(option => option.Category == category)
+            .Select(option => new CollectionOptionViewModel(option)).ToArray();
+
+    private WindowCollectionOptions BuildWindowConfiguration()
+    {
+        bool Enabled(string id) => AllWindowOptions.First(option => option.Id == id).IsEnabled;
+        return new WindowCollectionOptions
+        {
+            Focus = Enabled("focus"), Open = Enabled("open"), Close = Enabled("close"),
+            Minimize = Enabled("minimize"), Restore = Enabled("restore"),
+            ApplicationName = Enabled("applicationName"), ProcessId = Enabled("processId"),
+            WindowTitle = Enabled("windowTitle"),
+            IgnoredApplicationNames = SplitFilterLines(IgnoredWindowApplications),
+            IgnoredWindowTitleContains = SplitFilterLines(IgnoredWindowTitles)
+        };
+    }
+
+    private static List<string> SplitFilterLines(string? input) =>
+        (input ?? "").Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
     private MouseCollectionOptions BuildMouseConfiguration()
     {

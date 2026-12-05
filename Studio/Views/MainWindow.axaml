@@ -152,7 +152,38 @@
                         <StackPanel IsVisible="{Binding IsCollectionStep}" Spacing="15" Width="420">
                             <TextBlock Text="Select data collectors" Classes="h2"/>
                             <TextBlock Text="All collectors are off by default. Collection requires participant consent and any necessary system permissions." Classes="muted" TextWrapping="Wrap"/>
-                            <CheckBox IsChecked="{Binding CollectWindowActivity}" Content="Window activity - foreground app changes and timestamps"/>
+                            <CheckBox IsChecked="{Binding CollectWindowActivity}" Content="Window activity - focus and lifecycle events"/>
+                            <StackPanel IsVisible="{Binding CollectWindowActivity}" Spacing="9" Margin="24,0,0,8">
+                                <TextBlock Text="Events" Classes="label"/>
+                                <ItemsControl ItemsSource="{Binding WindowEventOptions}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:CollectionOptionViewModel">
+                                            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                                                <CheckBox IsChecked="{Binding IsEnabled}" Content="{Binding Name}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding PrivacyRisk}" Classes="muted"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="Additional context" Classes="label"/>
+                                <ItemsControl ItemsSource="{Binding WindowContextOptions}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:CollectionOptionViewModel">
+                                            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                                                <CheckBox IsChecked="{Binding IsEnabled}" Content="{Binding Name}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding PrivacyRisk}" Classes="muted"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="Event timestamp is always included. Window titles may contain sensitive information." Classes="muted" TextWrapping="Wrap"/>
+                                <TextBlock Text="Ignore applications (one name per line)" Classes="label"/>
+                                <TextBox Text="{Binding IgnoredWindowApplications}" PlaceholderText="dllhost&#10;ApplicationFrameHost" AcceptsReturn="True" TextWrapping="Wrap" Height="80"/>
+                                <TextBlock Text="Ignore window titles containing (one phrase per line)" Classes="label" TextWrapping="Wrap"/>
+                                <TextBox Text="{Binding IgnoredWindowTitles}" PlaceholderText="e.g. notification" AcceptsReturn="True" TextWrapping="Wrap" Height="80"/>
+                                <TextBlock Text="Application names match exactly; titles match containing text. Both ignore case." Classes="muted" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding WindowOptionsPreview}" TextWrapping="Wrap"/>
+                            </StackPanel>
                             <CheckBox IsChecked="{Binding CollectMouseActivity}" Content="Mouse activity - click and scroll events"/>
                             <StackPanel IsVisible="{Binding CollectMouseActivity}" Spacing="12" Margin="24,0,0,8">
                                 <TextBlock Text="Event types" Classes="label"/>
@@ -293,6 +324,7 @@
                             <TextBlock Text="Collectors" Classes="label"/>
                             <StackPanel Spacing="4">
                                 <TextBlock Text="Window activity" IsVisible="{Binding CollectWindowActivity}"/>
+                                <TextBlock Text="{Binding WindowOptionsPreview}" IsVisible="{Binding CollectWindowActivity}" Classes="muted" TextWrapping="Wrap" Margin="12,0,0,4"/>
                                 <TextBlock Text="Mouse activity" IsVisible="{Binding CollectMouseActivity}"/>
                                 <TextBlock Text="{Binding MouseOptionsPreview}" IsVisible="{Binding CollectMouseActivity}" Classes="muted" TextWrapping="Wrap" Margin="12,0,0,4"/>
                                 <TextBlock Text="Idle activity" IsVisible="{Binding CollectIdleActivity}"/>

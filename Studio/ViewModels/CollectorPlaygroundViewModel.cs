@@ -20,11 +20,12 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
     public CollectorPlaygroundViewModel(Action close)
     {
         _close = close;
+        WindowOptions = WindowCollectionSchema.Options.Select(option => new CollectionOptionViewModel(option)).ToArray();
         MouseOptions = MouseCollectionSchema.Options.Select(option => new CollectionOptionViewModel(option)).ToArray();
         Collectors =
         [
             new(new TimerCollector(), OnCollectorChangedAsync),
-            new(new WindowActivityCollector(), OnCollectorChangedAsync),
+            new(new WindowActivityCollector(), OnCollectorChangedAsync, WindowOptions, () => _ = ApplyWindowOptionsAsync()),
             new(new MouseActivityCollector(), OnCollectorChangedAsync, MouseOptions),
             new(new IdleActivityCollector(), OnCollectorChangedAsync),
             new(new KeyboardMetadataCollector(), OnCollectorChangedAsync)
@@ -33,11 +34,15 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
             collector.Instance.EventProduced += OnCollectorEvent;
         foreach (var option in MouseOptions)
             option.PropertyChanged += OnMouseOptionChanged;
+        foreach (var option in WindowOptions)
+            option.PropertyChanged += OnWindowOptionChanged;
     }
 
     public ObservableCollection<PlaygroundCollector> Collectors { get; }
     public IReadOnlyList<CollectionOptionViewModel> MouseOptions { get; }
+    public IReadOnlyList<CollectionOptionViewModel> WindowOptions { get; }
     private PlaygroundCollector MouseCollector => Collectors.Single(collector => collector.Instance.Metadata.Id == "mouse-activity");
+    private PlaygroundCollector WindowCollector => Collectors.Single(collector => collector.Instance.Metadata.Id == "window-activity");
     public ObservableCollection<string> Activity { get; } = [];
     [ObservableProperty] public partial string Summary { get; set; } = "Select a collector to test it.";
 
@@ -47,6 +52,8 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
         _closed = true;
         foreach (var option in MouseOptions)
             option.PropertyChanged -= OnMouseOptionChanged;
+        foreach (var option in WindowOptions)
+            option.PropertyChanged -= OnWindowOptionChanged;
         foreach (var collector in Collectors)
         {
             await collector.Gate.WaitAsync();
@@ -83,6 +90,12 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
                     Summary = "Select at least one mouse event type.";
                     return;
                 }
+                if (collector.IsWindow && !BuildWindowOptions().HasEventType)
+                {
+                    collector.Status = "Choose event type";
+                    Summary = "Select at least one window event type.";
+                    return;
+                }
                 await collector.Instance.StartAsync();
                 collector.Status = "Running";
                 Summary = $"{collector.Name} is running.";
@@ -115,6 +128,51 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
         if (e.PropertyName != nameof(CollectionOptionViewModel.IsEnabled) || _closed) return;
         MouseCollector.RefreshOptionsPreview();
         _ = ApplyMouseOptionsAsync();
+    }
+
+    private void OnWindowOptionChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(CollectionOptionViewModel.IsEnabled) || _closed) return;
+        WindowCollector.RefreshOptionsPreview();
+        _ = ApplyWindowOptionsAsync();
+    }
+
+    private async Task ApplyWindowOptionsAsync()
+    {
+        var collector = WindowCollector;
+        await collector.Gate.WaitAsync();
+        try
+        {
+            if (_closed) return;
+            var options = BuildWindowOptions();
+            await collector.Instance.StopAsync();
+            collector.Instance.EventProduced -= OnCollectorEvent;
+            await collector.Instance.DisposeAsync();
+            if (!options.HasEventType)
+            {
+                collector.Status = "Choose event type";
+                Summary = "Select at least one window event type.";
+                return;
+            }
+
+            var next = new WindowActivityCollector(options);
+            next.EventProduced += OnCollectorEvent;
+            collector.ReplaceInstance(next);
+            if (collector.IsSelected)
+            {
+                await next.StartAsync();
+                collector.Status = "Running";
+                Summary = "Window activity restarted with the selected options.";
+                AddActivity($"{DateTime.Now:HH:mm:ss}  Window activity: options updated");
+            }
+            else collector.Status = "Off";
+        }
+        catch (Exception ex)
+        {
+            collector.Status = "Error";
+            Summary = $"Window activity failed: {ex.Message}";
+        }
+        finally { collector.Gate.Release(); }
     }
 
     private async Task ApplyMouseOptionsAsync()
@@ -170,6 +228,24 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
         };
     }
 
+    private WindowCollectionOptions BuildWindowOptions()
+    {
+        bool Enabled(string id) => WindowOptions.First(option => option.Id == id).IsEnabled;
+        return new WindowCollectionOptions
+        {
+            Focus = Enabled("focus"), Open = Enabled("open"), Close = Enabled("close"),
+            Minimize = Enabled("minimize"), Restore = Enabled("restore"),
+            ApplicationName = Enabled("applicationName"), ProcessId = Enabled("processId"),
+            WindowTitle = Enabled("windowTitle"),
+            IgnoredApplicationNames = SplitFilterLines(WindowCollector.IgnoredApplications),
+            IgnoredWindowTitleContains = SplitFilterLines(WindowCollector.IgnoredTitles)
+        };
+    }
+
+    private static List<string> SplitFilterLines(string? input) =>
+        (input ?? "").Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
     private void OnCollectorEvent(object? sender, CollectorEvent e)
     {
         Dispatcher.UIThread.Post(() =>
@@ -178,7 +254,13 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
                 ReferenceEquals(collector.Instance, sender) && collector.Instance.Metadata.Id == e.CollectorId))
                 return;
             var details = string.Join(", ", e.Data.Select(field => $"{field.Key}: {field.Value}"));
-            AddActivity($"{e.Timestamp:HH:mm:ss}  {e.CollectorId}: {e.EventType} ({details})");
+            var eventName = (e.CollectorId, e.EventType) switch
+            {
+                ("window-activity", "open") => "created",
+                ("window-activity", "close") => "destroyed",
+                _ => e.EventType
+            };
+            AddActivity($"{e.Timestamp:HH:mm:ss}  {e.CollectorId}: {eventName} ({details})");
         });
     }
 
@@ -192,13 +274,15 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
 public partial class PlaygroundCollector : ObservableObject
 {
     private readonly Func<PlaygroundCollector, bool, Task> _onChanged;
+    private readonly Action? _onFiltersChanged;
     private ICollector _instance;
 
     public PlaygroundCollector(ICollector instance, Func<PlaygroundCollector, bool, Task> onChanged,
-        IReadOnlyList<CollectionOptionViewModel>? options = null)
+        IReadOnlyList<CollectionOptionViewModel>? options = null, Action? onFiltersChanged = null)
     {
         _instance = instance;
         _onChanged = onChanged;
+        _onFiltersChanged = onFiltersChanged;
         Options = options ?? [];
     }
 
@@ -210,12 +294,18 @@ public partial class PlaygroundCollector : ObservableObject
     public string Description => Instance.Metadata.Description;
     public bool IsSensitive => Instance.Metadata.IsSensitive;
     public bool IsMouse => Instance.Metadata.Id == "mouse-activity";
+    public bool IsWindow => Instance.Metadata.Id == "window-activity";
+    public bool IsConfigurable => IsMouse || IsWindow;
 
     public void ReplaceInstance(ICollector instance) => _instance = instance;
     public void RefreshOptionsPreview() => OnPropertyChanged(nameof(OptionsPreview));
 
     [ObservableProperty] public partial bool IsSelected { get; set; }
     [ObservableProperty] public partial string Status { get; set; } = "Off";
+    [ObservableProperty] public partial string IgnoredApplications { get; set; } = "";
+    [ObservableProperty] public partial string IgnoredTitles { get; set; } = "";
 
     partial void OnIsSelectedChanged(bool value) => _ = _onChanged(this, value);
+    partial void OnIgnoredApplicationsChanged(string value) => _onFiltersChanged?.Invoke();
+    partial void OnIgnoredTitlesChanged(string value) => _onFiltersChanged?.Invoke();
 }

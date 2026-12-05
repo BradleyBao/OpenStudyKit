@@ -59,11 +59,28 @@ public partial class TestWorkspaceViewModel : ViewModelBase
     {
         var items = new List<CollectorOverviewItem>();
         if (project.CollectWindowActivity)
-            items.Add(new("Window activity", "Foreground application changes", "Implementation pending",
-            [
-                new("Event", "Foreground application change", "Planned", "Medium"),
-                new("Timing", "Change timestamp", "Planned", "Low to medium")
-            ]));
+        {
+            var options = project.WindowOptions ?? WindowCollectionSchema.Defaults;
+            bool Enabled(string id) => id switch
+            {
+                "focus" => options.Focus, "open" => options.Open, "close" => options.Close,
+                "minimize" => options.Minimize, "restore" => options.Restore,
+                "applicationName" => options.ApplicationName, "processId" => options.ProcessId,
+                "windowTitle" => options.WindowTitle, _ => false
+            };
+            var subitems = new List<CollectorOverviewOption>
+            {
+                new("Timing", "Event timestamp", "Always included", "Low to medium")
+            };
+            subitems.AddRange(WindowCollectionSchema.Options.Select(option =>
+                new CollectorOverviewOption(option.Category, option.Name,
+                    Enabled(option.Id) ? "On" : "Off", option.PrivacyRisk)));
+            subitems.AddRange((options.IgnoredApplicationNames ?? []).Select(name =>
+                new CollectorOverviewOption("Filter", $"Ignore application: {name}", "Active", "N/A")));
+            subitems.AddRange((options.IgnoredWindowTitleContains ?? []).Select(title =>
+                new CollectorOverviewOption("Filter", $"Ignore title containing: {title}", "Active", "N/A")));
+            items.Add(new("Window activity", "Foreground and window lifecycle events", "Windows implementation", subitems));
+        }
 
         if (project.CollectMouseActivity)
         {

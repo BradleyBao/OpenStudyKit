@@ -40,7 +40,7 @@
                                             <TextBlock Text="{Binding Description}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" Margin="25,0,0,0"/>
                                         </StackPanel>
                                         <TextBlock Grid.Column="1" Text="{Binding Status}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" IsVisible="{Binding IsMouse}" Spacing="7" Margin="25,10,0,0">
+                                        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" IsVisible="{Binding IsConfigurable}" Spacing="7" Margin="25,10,0,0">
                                                 <TextBlock Text="COLLECTION OPTIONS" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource MutedTextBrush}"/>
                                                 <ItemsControl ItemsSource="{Binding Options}">
                                                     <ItemsControl.ItemTemplate>
@@ -59,6 +59,14 @@
                                                 </ItemsControl>
                                                 <TextBlock Text="Timestamp is always included." Foreground="{DynamicResource MutedTextBrush}" FontSize="11"/>
                                                 <TextBlock Text="{Binding OptionsPreview}" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" FontSize="12"/>
+                                                <StackPanel IsVisible="{Binding IsWindow}" Spacing="7" Margin="0,8,0,0">
+                                                    <TextBlock Text="WINDOW EVENT FILTERS" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource MutedTextBrush}"/>
+                                                    <TextBlock Text="Ignore applications (one per line)" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
+                                                    <TextBox Text="{Binding IgnoredApplications}" PlaceholderText="dllhost&#10;ApplicationFrameHost" AcceptsReturn="True" TextWrapping="Wrap" Width="300" Height="76" HorizontalAlignment="Left"/>
+                                                    <TextBlock Text="Ignore titles containing (one phrase per line)" Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
+                                                    <TextBox Text="{Binding IgnoredTitles}" PlaceholderText="e.g. notification" AcceptsReturn="True" TextWrapping="Wrap" Width="300" Height="76" HorizontalAlignment="Left"/>
+                                                    <TextBlock Text="Application names match exactly; titles match containing text. Both ignore case." Foreground="{DynamicResource MutedTextBrush}" FontSize="11" TextWrapping="Wrap"/>
+                                                </StackPanel>
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -72,7 +80,7 @@
             <Border Grid.Column="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0" Padding="20,0,0,0">
                 <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14">
                     <TextBlock Text="Activity" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}"/>
-                    <TextBlock Grid.Row="1" Text="Mouse options apply immediately. Changing them while running restarts collection." Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"/>
+                    <TextBlock Grid.Row="1" Text="Window and mouse options apply immediately. Changes while running restart collection." Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"/>
                     <ScrollViewer Grid.Row="2">
                         <ItemsControl ItemsSource="{Binding Activity}">
                             <ItemsControl.ItemTemplate>
