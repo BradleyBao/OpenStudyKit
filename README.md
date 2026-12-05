@@ -8,17 +8,16 @@ A kit for researching purpose.
 
 #### OpenStudyLog
 
-Show OpenStudyKit events for collector starts, stops, and errors. Each entry identifies the collector and its run. 
+Show OpenStudyKit events for collector starts, stops, and errors. Each entry identifies the collector and its run.
 
-| Option | Type |
-| --- | --- |
-| Event timestamp | Timing |
-| collector-started | Event |
-| collector-stopped | Event |
-| collector-error | Event |
-| collector_id | Context |
-| runtime_id | Context | 
-
+| Option            | Type    |
+| ----------------- | ------- |
+| Event timestamp   | Timing  |
+| collector-started | Event   |
+| collector-stopped | Event   |
+| collector-error   | Event   |
+| collector_id      | Context |
+| runtime_id        | Context |
 
 #### Window Activity
 
