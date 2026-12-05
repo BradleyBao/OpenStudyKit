@@ -4,6 +4,8 @@ A kit for researching purpose.
 
 ## Collectors
 
+See the [Collector Reference](docs/collector-reference.md) for configuration defaults, required options, and event fields.
+
 See the [native collectors guide](docs/native-collectors.md) for DLL builds, Python examples, and the C API.
 
 ### Functions
