@@ -1,24 +1,158 @@
+using System.Globalization;
+
 namespace OpenStudyKit.Collectors;
 
 public sealed class KeyboardMetadataCollector : CollectorBase
 {
-    public KeyboardMetadataCollector() : base(new CollectorMetadata(
-        "keyboard-metadata", "Keyboard metadata", "Optional metadata; never typed text",
-        true, [], [], [])) { }
+    public const string SupportedKeys = "LeftAlt, RightAlt, LeftCtrl, RightCtrl, LeftShift, RightShift, Enter, Escape, Tab, Up, Down, Left, Right, Home, End, PageUp, PageDown, Insert, Delete, Back, F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12";
+    private static readonly string[] AllowedKeys = SupportedKeys.Split(", ");
+    private readonly object _countsGate = new();
+    private readonly Dictionary<string, int> _namedCounts;
+    private readonly bool _preciseLogging;
+    private readonly TimerCollector _timer;
+    private readonly bool _includeEmptyIntervals;
+    private int _presses;
+    private WindowsKeyboardHook? _hook;
+    private Task? _reader;
+    public override Task? BackgroundWork => _reader;
 
-    public override Task StartAsync(CancellationToken cancellationToken = default)
+    public KeyboardMetadataCollector(int intervalSeconds = 5, bool includeEmptyIntervals = false,
+        string? selectedKeys = null, bool preciseLogging = false)
+        : base(new CollectorMetadata("keyboard-metadata", "Keyboard activity",
+            "Key press counts and optional events from the current Windows desktop", true,
+            ["Windows"], [],
+            [new("pressCount", "integer", "Key presses observed in this interval"),
+             new("pressCount.<key>", "integer", "Interval count for a selected key"),
+             new("key", "string", "Selected key name on a precise event")]))
     {
-        // TODO: implement here - require explicit participant consent and OS permission before any keyboard monitoring.
-        // Declare supported platforms, required permissions, and event fields in Metadata above.
-        // Publish only approved aggregate metadata; never publish key values, typed text, or clipboard data.
-        // Set IsRunning = true only after collection starts successfully.
-        throw new NotImplementedException("Keyboard metadata collection is not implemented.");
+        ArgumentOutOfRangeException.ThrowIfLessThan(intervalSeconds, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(intervalSeconds, 60);
+        _includeEmptyIntervals = includeEmptyIntervals;
+        _preciseLogging = preciseLogging;
+        _namedCounts = ParseSelectedKeys(selectedKeys).ToDictionary(key => key, _ => 0);
+        _timer = new TimerCollector(TimeSpan.FromSeconds(intervalSeconds));
+        _timer.EventProduced += OnInterval;
     }
 
-    public override Task StopAsync()
+    public static string[] ParseSelectedKeys(string? input)
     {
-        // TODO: implement here - remove keyboard hooks and release resources immediately.
-        IsRunning = false;
-        return Task.CompletedTask;
+        var recognized = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var token in (input ?? "").Split([',', '\r', '\n'],
+                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (token.Equals("Alt", StringComparison.OrdinalIgnoreCase))
+            {
+                recognized.Add("LeftAlt");
+                recognized.Add("RightAlt");
+                continue;
+            }
+            var key = AllowedKeys.FirstOrDefault(candidate => candidate.Equals(token, StringComparison.OrdinalIgnoreCase));
+            if (key is null) throw new ArgumentException($"Unsupported key name: {token}");
+            recognized.Add(key);
+        }
+        return recognized.ToArray();
+    }
+
+    public override async Task StartAsync(CancellationToken cancellationToken = default)
+    {
+        if (IsRunning) return;
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException("Global keyboard activity requires Windows.");
+        lock (_countsGate) ResetCounts();
+        cancellationToken.ThrowIfCancellationRequested();
+        var hook = new WindowsKeyboardHook();
+        await hook.StartAsync().ConfigureAwait(false);
+        try
+        {
+            await _timer.StartAsync(cancellationToken).ConfigureAwait(false);
+            _hook = hook;
+            lock (_countsGate) IsRunning = true;
+            _reader = ReadPressesAsync(hook, cancellationToken);
+        }
+        catch
+        {
+            await hook.StopAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private async Task ReadPressesAsync(WindowsKeyboardHook hook, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await foreach (var key in hook.Presses.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+                RegisterPress(key);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+        finally
+        {
+            lock (_countsGate) IsRunning = false;
+            await hook.StopAsync().ConfigureAwait(false);
+        }
+    }
+
+    private void RegisterPress(string? key)
+    {
+        string? selected = null;
+        lock (_countsGate)
+        {
+            if (!IsRunning) return;
+            _presses++;
+            if (key is not null && _namedCounts.TryGetValue(key, out var count))
+            {
+                _namedCounts[key] = count + 1;
+                selected = key;
+            }
+        }
+        if (_preciseLogging)
+        {
+            var data = new Dictionary<string, string>();
+            if (selected is not null) data["key"] = selected;
+            Publish("key-pressed", data);
+        }
+    }
+
+    private void OnInterval(object? sender, CollectorEvent item)
+    {
+        Dictionary<string, string> data;
+        lock (_countsGate)
+        {
+            if (!IsRunning || (_presses == 0 && !_includeEmptyIntervals)) return;
+            data = new() { ["pressCount"] = _presses.ToString(CultureInfo.InvariantCulture) };
+            foreach (var (key, count) in _namedCounts)
+                data[$"pressCount.{key}"] = count.ToString(CultureInfo.InvariantCulture);
+            ResetCounts();
+        }
+        Publish("keyboard-activity", data, item.Timestamp);
+    }
+
+    private void ResetCounts()
+    {
+        _presses = 0;
+        foreach (var key in _namedCounts.Keys)
+            _namedCounts[key] = 0;
+    }
+
+    public override async Task StopAsync()
+    {
+        lock (_countsGate) IsRunning = false;
+        try
+        {
+            if (_hook is not null) await _hook.StopAsync().ConfigureAwait(false);
+            if (_reader is not null) await _reader.ConfigureAwait(false);
+        }
+        finally
+        {
+            _hook = null;
+            _reader = null;
+            await _timer.StopAsync().ConfigureAwait(false);
+            lock (_countsGate) ResetCounts();
+        }
+    }
+
+    public override async ValueTask DisposeAsync()
+    {
+        await StopAsync().ConfigureAwait(false);
+        await _timer.DisposeAsync().ConfigureAwait(false);
     }
 }

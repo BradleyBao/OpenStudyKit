@@ -8,6 +8,7 @@ workload, including the Windows SDK. Run from the repository root.
 python Collectors.Native/example_mouse.py
 python Collectors.Native/example_window.py
 python Collectors.Native/example_session.py
+python Collectors.Native/example_keyboard.py
 ```
 
 Run one example at a time. Each script prints JSON events for ten seconds.
@@ -27,7 +28,7 @@ includes its runtime and does not require an installed .NET runtime.
 .NET SDK 10 or later, the MSVC x64 linker and libraries, and a Windows SDK. It
 publishes a Release build for `win-x64` to `artifacts/native/win-x64`.
 
-All three Python examples accept the following arguments. The scripts choose
+All four Python examples accept the following arguments. The scripts choose
 their collector and configuration internally. Edit the options dictionary in
 the script to change the collector configuration.
 
@@ -56,7 +57,7 @@ int32_t osk_destroy(int64_t handle);
 
 | Export                                 | Arguments and result                                                                                                                                                                                                                             |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `osk_supported_collectors`             | Takes no arguments. Returns a bitmask with Mouse = 1, Window = 2, Session Activity = 4.                                                                                                                                                          |
+| `osk_supported_collectors`             | Takes no arguments. Returns a bitmask with Mouse = 1, Window = 2, Session Activity = 4, Keyboard Activity = 8.                                                                                                                                   |
 | `osk_create`                           | Takes a 32-bit kind, UTF-8 JSON pointer, 32-bit byte length, and pointer to a signed 64-bit output handle. Pass null and length zero for defaults.                                                                                               |
 | `osk_start`, `osk_stop`, `osk_destroy` | Each takes a signed 64-bit handle. Stop leaves queued events available for reading. Destroy releases the handle.                                                                                                                                 |
 | `osk_read`                             | Takes a handle, writable byte pointer, and 32-bit capacity. Returns zero if empty or the number of bytes in the next UTF-8 JSON event, without a terminator. If the size exceeds capacity, retry with a larger buffer to consume the same event. |
@@ -99,5 +100,18 @@ Enable at least one Mouse event type (`clicks`, `doubleClicks`, `scroll`,
 [Collector Reference](collector-reference.md) for event payloads, filter
 matching rules, and field availability.
 
-The API currently exposes Windows collectors. Future macOS and Linux builds
+Keyboard Activity uses kind `8`, also the availability bit for this collector.
+The Windows availability mask is `15`. Its JSON options are:
+
+| Key                     | Type             | Default | Behavior                                                        |
+| ----------------------- | ---------------- | ------- | --------------------------------------------------------------- |
+| `intervalSeconds`       | Integer          | 5       | Counting interval from 1 to 60 seconds.                         |
+| `includeEmptyIntervals` | Boolean          | false   | Emit counts of zero for empty intervals.                        |
+| `selectedKeys`          | Array of strings | Empty   | Adds separate counts for supported key names.                   |
+| `preciseLogging`        | Boolean          | false   | Emit an event per press. Only selected keys include a key name. |
+
+The collector observes the current interactive Windows desktop after start.
+See the [supported key names](collector-reference.md#keyboard-activity).
+
+Future macOS and Linux builds
 require their own native binaries and platform collector implementations.

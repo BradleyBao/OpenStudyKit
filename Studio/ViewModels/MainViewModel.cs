@@ -145,6 +145,17 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] public partial bool RecordSystemSleep { get; set; }
     [ObservableProperty] public partial decimal? IdleThresholdSeconds { get; set; } = IdleActivityCollector.DefaultThresholdSeconds;
     [ObservableProperty] public partial bool CollectKeyboardMetadata { get; set; }
+    [ObservableProperty] public partial decimal? KeyboardIntervalSeconds { get; set; } = 5;
+    [ObservableProperty] public partial bool IncludeEmptyKeyboardIntervals { get; set; }
+    [ObservableProperty] public partial string KeyboardSelectedKeys { get; set; } = "";
+    [ObservableProperty] public partial bool KeyboardPreciseLogging { get; set; }
+
+    private string? KeyboardKeyValidationError()
+    {
+        try { KeyboardMetadataCollector.ParseSelectedKeys(KeyboardSelectedKeys); }
+        catch (ArgumentException error) { return error.Message; }
+        return null;
+    }
     [ObservableProperty] public partial bool CollectTimer { get; set; }
 
     // TODO (Participant): Write CSV/SQLite locally or upload events to an authenticated ingestion API.
@@ -261,6 +272,10 @@ public partial class MainViewModel : ViewModelBase
         CollectWindowActivity = CollectMouseActivity = CollectIdleActivity = CollectKeyboardMetadata = CollectTimer = false;
         RecordSessionLock = RecordSystemSleep = false;
         IdleThresholdSeconds = IdleActivityCollector.DefaultThresholdSeconds;
+        KeyboardIntervalSeconds = 5;
+        IncludeEmptyKeyboardIntervals = false;
+        KeyboardSelectedKeys = "";
+        KeyboardPreciseLogging = false;
         IgnoredWindowApplications = IgnoredWindowTitles = "";
         IgnoredMouseWindowTitles = IgnoredMouseApplications = "";
         foreach (var option in AllWindowOptions)
@@ -347,6 +362,10 @@ public partial class MainViewModel : ViewModelBase
                 WindowOptions = BuildWindowConfiguration(),
                 MouseOptions = BuildMouseConfiguration(),
                 CollectIdleActivity = CollectIdleActivity, CollectKeyboardMetadata = CollectKeyboardMetadata,
+                KeyboardIntervalSeconds = CollectKeyboardMetadata ? (int)KeyboardIntervalSeconds!.Value : 5,
+                IncludeEmptyKeyboardIntervals = CollectKeyboardMetadata && IncludeEmptyKeyboardIntervals,
+                KeyboardSelectedKeys = CollectKeyboardMetadata ? KeyboardMetadataCollector.ParseSelectedKeys(KeyboardSelectedKeys) : [],
+                KeyboardPreciseLogging = CollectKeyboardMetadata && KeyboardPreciseLogging,
                 RecordSessionLock = CollectIdleActivity && RecordSessionLock,
                 RecordSystemSleep = CollectIdleActivity && RecordSystemSleep,
                 IdleThresholdSeconds = CollectIdleActivity
@@ -412,6 +431,10 @@ public partial class MainViewModel : ViewModelBase
             3 when IsWeeklyMode && WeeklyDays.Any(day => day.IsEnabled &&
                 (!day.StartTime.HasValue || !day.EndTime.HasValue || day.EndTime <= day.StartTime))
                 => "Each selected day needs an end time later than its start time.",
+            4 when CollectKeyboardMetadata && KeyboardKeyValidationError() is { } keyError => keyError,
+            4 when CollectKeyboardMetadata && (KeyboardIntervalSeconds is not (>= 1 and <= 60) ||
+                decimal.Truncate(KeyboardIntervalSeconds.Value) != KeyboardIntervalSeconds.Value)
+                => "Enter a whole keyboard interval from 1 to 60 seconds.",
             4 when CollectIdleActivity && (IdleThresholdSeconds is not (>= 1 and <= 3600) ||
                 decimal.Truncate(IdleThresholdSeconds.Value) != IdleThresholdSeconds.Value)
                 => "Enter a whole idle threshold from 1 to 3600 seconds.",

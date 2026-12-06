@@ -89,6 +89,22 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
             if (_closed || selected != collector.IsSelected) return;
             if (selected)
             {
+                if (collector.IsKeyboard)
+                {
+                    if (collector.KeyboardIntervalSeconds is not (>= 1 and <= 60) ||
+                        decimal.Truncate(collector.KeyboardIntervalSeconds.Value) != collector.KeyboardIntervalSeconds.Value)
+                    {
+                        collector.Status = "Invalid interval";
+                        Summary = "Enter a whole keyboard interval from 1 to 60 seconds.";
+                        return;
+                    }
+                    var keyboard = new KeyboardMetadataCollector((int)collector.KeyboardIntervalSeconds.Value,
+                        collector.IncludeEmptyKeyboardIntervals, collector.KeyboardSelectedKeys, collector.KeyboardPreciseLogging);
+                    collector.Instance.EventProduced -= OnCollectorEvent;
+                    await collector.Instance.DisposeAsync();
+                    keyboard.EventProduced += OnCollectorEvent;
+                    collector.ReplaceInstance(keyboard);
+                }
                 if (collector.IsIdle)
                 {
                     if (collector.IdleThresholdSeconds is not (>= 1 and <= 3600) ||
@@ -357,6 +373,11 @@ public partial class PlaygroundCollector : ObservableObject
     public bool IsMouse => Instance.Metadata.Id == "mouse-activity";
     public bool IsWindow => Instance.Metadata.Id == "window-activity";
     public bool IsIdle => Instance.Metadata.Id == "idle-activity";
+    public bool IsKeyboard => Instance is KeyboardMetadataCollector;
+    [ObservableProperty] public partial string KeyboardSelectedKeys { get; set; } = "";
+    [ObservableProperty] public partial bool KeyboardPreciseLogging { get; set; }
+    [ObservableProperty] public partial decimal? KeyboardIntervalSeconds { get; set; } = 5;
+    [ObservableProperty] public partial bool IncludeEmptyKeyboardIntervals { get; set; }
     public bool IsConfigurable => IsMouse || IsWindow;
 
     public void ReplaceInstance(ICollector instance) => _instance = instance;

@@ -24,6 +24,10 @@ public sealed class ResearchProject
     public bool RecordSystemSleep { get; init; }
     public int IdleThresholdSeconds { get; init; } = IdleActivityCollector.DefaultThresholdSeconds;
     public bool CollectKeyboardMetadata { get; init; }
+    public int KeyboardIntervalSeconds { get; init; } = 5;
+    public bool IncludeEmptyKeyboardIntervals { get; init; }
+    public string[] KeyboardSelectedKeys { get; init; } = [];
+    public bool KeyboardPreciseLogging { get; init; }
     public bool CollectTimer { get; init; }
     public string DataDestination { get; init; } = "Csv";
     public string DatabaseApiUrl { get; init; } = "";

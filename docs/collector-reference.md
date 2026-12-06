@@ -10,7 +10,7 @@ This reference covers collector configuration, defaults, event types, output fie
 | Mouse Activity    | Windows                             | Yes                     | 1               |
 | Session Activity  | Windows                             | Yes                     | 4               |
 | Experiment timer  | Windows, macOS, Linux               | Yes                     | —               |
-| Keyboard metadata | Placeholder                         | Yes, placeholder        | —               |
+| Keyboard activity | Windows interactive desktop         | Yes                     | 8               |
 | OpenStudyLog      | System events, displayed by default | —                       | —               |
 
 Studio starts with the collectors unchecked in both the project wizard and Playground. The defaults below apply when a collector is enabled and its individual options have been left at their defaults. The native API requires an explicit start after creation. The current native build targets Windows x64.
@@ -132,6 +132,22 @@ Source ID `OpenStudyLog`. This system source reports lifecycle diagnostics when 
 
 Every entry includes `data.collector_id` for the target collector and `data.runtime_id` for the GUID assigned to that run attempt. A configuration restart uses a new GUID. Playground stop reasons include `manual`, `configuration-changed`, and `playground-closed`. Error phases are `start`, `stop`, and `runtime`. `errorCode` holds the exception type or a `win32-<number>` code. `isRunning` is the current value reported by the collector as a string. Background fault reporting currently observes the Timer, Mouse and Session Activity tasks exposed through the collector interface.
 
-## Keyboard metadata
+## Keyboard activity
 
-Source ID `keyboard-metadata`. Studio exposes a placeholder option that defaults to off. Starting it currently returns an implementation error. There are no emitted keyboard events, native API entries, or defined output fields for this collector.
+Source ID `keyboard-metadata`. Enable the collector in Playground on Windows to count key-down notifications across the current interactive desktop, including repeats delivered by the OS. Each completed interval can emit a `keyboard-activity` event with `data.pressCount` as an integer string. Partial intervals are discarded on stop.
+
+| Option                  | Default   | Privacy risk  | Behavior                                                                                                                                                                        |
+| ----------------------- | --------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Counting interval       | 5 seconds | Low to medium | Whole number from 1 through 60 seconds. Shorter intervals reveal more timing detail.                                                                                            |
+| Include empty intervals | Off       | Low to medium | Emits zero counts for intervals without input.                                                                                                                                  |
+| Selected keys           | Empty     | Medium        | Adds an interval count in `data["pressCount.<key>"]` for each selected key.                                                                                                     |
+| Precise logging         | Off       | High          | Emits an additional timestamped `key-pressed` event for each key-down notification. Its `data.key` field appears only when the key was selected. Other presses have empty data. |
+
+Enter names separated by commas or newlines. Matching ignores case. Output uses the spelling below.
+
+- Modifiers: `LeftAlt`, `RightAlt`, `LeftCtrl`, `RightCtrl`, `LeftShift`, `RightShift`. The alias `Alt` selects both Alt keys.
+- Control keys: `Enter`, `Escape`, `Tab`, `Insert`, `Delete`, `Back` (Backspace).
+- Navigation: `Up`, `Down`, `Left`, `Right`, `Home`, `End`, `PageUp`, `PageDown`.
+- Function keys: `F1`, `F2`, `F3`, `F4`, `F5`, `F6`, `F7`, `F8`, `F9`, `F10`, `F11`, `F12`.
+
+The supported names are limited to the list above. Printable keys contribute to the total count and produce anonymous events with precise logging enabled. Project configurations save these options. Windows keyboard input is available in Studio Playground and through the native DLL. Participant integration is pending.

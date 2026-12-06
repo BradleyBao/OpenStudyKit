@@ -1,0 +1,97 @@
+name: Build release draft
+
+on:
+  workflow_dispatch:
+    inputs:
+      component:
+        description: Component to release
+        type: choice
+        options:
+          - studio
+          - collectors
+        required: true
+      version:
+        description: "Version without v (example: 0.1.0-alpha.1)"
+        type: string
+        required: true
+      release_name:
+        description: "Release title (example: Studio Alpha 1)"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      tag: ${{ steps.metadata.outputs.tag }}
+      prerelease: ${{ steps.metadata.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Validate release inputs
+        id: metadata
+        shell: pwsh
+        env:
+          COMPONENT: ${{ inputs.component }}
+          VERSION: ${{ inputs.version }}
+          RELEASE_NAME: ${{ inputs.release_name }}
+        run: |
+          if ($env:COMPONENT -cnotin @('studio', 'collectors') -or
+              $env:VERSION -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$' -or
+              [string]::IsNullOrWhiteSpace($env:RELEASE_NAME)) {
+            throw 'Select a component and provide a version such as 0.1.0-alpha.1 and a release title.'
+          }
+          "tag=$env:COMPONENT/v$env:VERSION" >> $env:GITHUB_OUTPUT
+          "prerelease=$($env:VERSION.Contains('-').ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+      - name: Build Windows x64 package
+        shell: pwsh
+        env:
+          COMPONENT: ${{ inputs.component }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ($env:COMPONENT -eq 'studio') {
+            dotnet publish Studio/Studio.csproj -c Release -r win-x64 --self-contained -o artifacts/release/studio "-p:Version=$env:VERSION"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $files = 'artifacts/release/studio/*'
+          } else {
+            ./scripts/build-native.ps1
+            $files = @('artifacts/native/win-x64/OpenStudyKitCollectors.dll', 'docs/native-collectors.md', 'docs/collector-reference.md')
+          }
+          Compress-Archive -Path $files -DestinationPath "artifacts/OpenStudyKit-$env:COMPONENT-$env:VERSION-win-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64-package
+          path: artifacts/*.zip
+          if-no-files-found: error
+
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64-package
+      - name: Create GitHub Release draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+          RELEASE_NAME: ${{ inputs.release_name }}
+          PRERELEASE: ${{ needs.build.outputs.prerelease }}
+        run: |
+          if git_result=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha 2>/dev/null); then
+            if [[ "$git_result" != "$GITHUB_SHA" ]]; then
+              echo "The tag already exists and points to a different object."
+              exit 1
+            fi
+          fi
+          args=(--draft --target "$GITHUB_SHA" --title "$RELEASE_NAME" --notes "Windows x64 build from $GITHUB_SHA.")
+          if [[ "$PRERELEASE" == true ]]; then args+=(--prerelease); fi
+          gh release create "$TAG" ./*.zip "${args[@]}"

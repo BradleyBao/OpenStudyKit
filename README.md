@@ -75,6 +75,10 @@ Idle threshold (seconds): threshold timeout, default 60 seconds.
 | Lock and unlock          | Event     | Undefined          |
 | Sleep and resume         | Event     | Undefined          |
 
+#### Keyboard Activity
+
+Studio Playground counts key presses across the current Windows desktop when enabled. The [Collector Reference](docs/collector-reference.md#keyboard-activity) documents interval counts, selected keys, precise logging, and their privacy risk levels.
+
 ### Support Status
 
 | Collector | Windows | MacOS | Plasma x11 | Plasma Wayland |
@@ -83,7 +87,9 @@ Idle threshold (seconds): threshold timeout, default 60 seconds.
 | Mouse     | O       | X     | X          | X              |
 | Presence  | O       | X     | X          | X              |
 | Session   | O       | X     | X          | X              |
-| Keyboard  | X       | X     | X          | X              |
+| Keyboard  | O       | X     | X          | X              |
+
+This table describes collector support by platform. See the [Collector Reference](docs/collector-reference.md#availability-and-defaults) for integration by application and API.
 
 - X: Either not supported or not implemented yet.
 - P: Partially implemented.

@@ -247,7 +247,16 @@
                                 <CheckBox Content="Lock and unlock" IsChecked="{Binding RecordSessionLock}"/>
                                 <CheckBox Content="Sleep and resume" IsChecked="{Binding RecordSystemSleep}"/>
                             </StackPanel>
-                            <CheckBox IsChecked="{Binding CollectKeyboardMetadata}" Content="Keyboard metadata - optional; no typed text"/>
+                            <CheckBox IsChecked="{Binding CollectKeyboardMetadata}" Content="Keyboard activity"/>
+                            <StackPanel IsVisible="{Binding CollectKeyboardMetadata}" Spacing="6" Margin="24,0,0,8">
+                                <TextBlock Text="Counts key presses across the current Windows desktop when enabled." Classes="muted" TextWrapping="Wrap"/>
+                                <TextBlock Text="Counting interval (seconds)" Classes="label"/>
+                                <NumericUpDown Value="{Binding KeyboardIntervalSeconds}" Minimum="1" Maximum="60" Increment="1" Width="150" HorizontalAlignment="Left"/>
+                                <CheckBox Content="Include empty intervals" IsChecked="{Binding IncludeEmptyKeyboardIntervals}"/>
+                                <TextBlock Text="Selected keys (medium risk)" />
+                                <TextBox Text="{Binding KeyboardSelectedKeys}" PlaceholderText="LeftAlt, Enter" MaxWidth="260" HorizontalAlignment="Left"/>
+                                <CheckBox Content="Precise logging (high risk)" IsChecked="{Binding KeyboardPreciseLogging}"/>
+                            </StackPanel>
                             <CheckBox IsChecked="{Binding CollectTimer}" Content="Experiment timer - elapsed time"/>
                         </StackPanel>
 
@@ -348,7 +357,10 @@
                                     <TextBlock Text="Lock and unlock" IsVisible="{Binding RecordSessionLock}" Classes="muted"/>
                                     <TextBlock Text="Sleep and resume" IsVisible="{Binding RecordSystemSleep}" Classes="muted"/>
                                 </StackPanel>
-                                <TextBlock Text="Keyboard metadata" IsVisible="{Binding CollectKeyboardMetadata}"/>
+                                <StackPanel IsVisible="{Binding CollectKeyboardMetadata}">
+                                    <TextBlock Text="{Binding KeyboardIntervalSeconds, StringFormat='Keyboard activity ({0} s intervals)'}"/>
+                                    <TextBlock Text="Include empty intervals" IsVisible="{Binding IncludeEmptyKeyboardIntervals}" Classes="muted"/>
+                                </StackPanel>
                                 <TextBlock Text="Experiment timer" IsVisible="{Binding CollectTimer}"/>
                             </StackPanel>
                             <TextBlock Text="Data storage" Classes="label"/><TextBlock Text="{Binding StorageSummary}" TextWrapping="Wrap"/>

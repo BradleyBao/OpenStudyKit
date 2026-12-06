@@ -13,7 +13,7 @@ internal static unsafe class Exports
     private static long _nextHandle;
 
     [UnmanagedCallersOnly(EntryPoint = "osk_supported_collectors")]
-    public static int SupportedCollectors() => OperatingSystem.IsWindows() ? 7 : 0;
+    public static int SupportedCollectors() => OperatingSystem.IsWindows() ? 15 : 0;
 
     [UnmanagedCallersOnly(EntryPoint = "osk_create")]
     public static int Create(int kind, byte* options, int length, long* handle)
@@ -21,7 +21,7 @@ internal static unsafe class Exports
         if (handle == null || length < 0 || length > 65536 || (options == null && length != 0))
             return -1;
         *handle = 0;
-        if (kind is not (1 or 2 or 4)) return -1;
+        if (kind is not (1 or 2 or 4 or 8)) return -1;
         if (!OperatingSystem.IsWindows()) return -2;
 
         try
@@ -33,7 +33,8 @@ internal static unsafe class Exports
                     JsonSerializer.Deserialize(json, NativeJson.Default.MouseCollectionOptions)),
                 2 => new WindowActivityCollector(length == 0 ? null :
                     JsonSerializer.Deserialize(json, NativeJson.Default.WindowCollectionOptions)),
-                _ => CreateSessionActivity(json)
+                4 => CreateSessionActivity(json),
+                _ => CreateKeyboardActivity(json)
             };
             var id = Interlocked.Increment(ref _nextHandle);
             Sessions[id] = new Session(collector);
@@ -50,6 +51,14 @@ internal static unsafe class Exports
         var options = json.IsEmpty ? new SessionOptions() :
             JsonSerializer.Deserialize(json, NativeJson.Default.SessionOptions) ?? new SessionOptions();
         return new IdleActivityCollector(options.ThresholdSeconds, options.RecordLock, options.RecordSleep);
+    }
+
+    private static KeyboardMetadataCollector CreateKeyboardActivity(ReadOnlySpan<byte> json)
+    {
+        var options = json.IsEmpty ? new KeyboardOptions() :
+            JsonSerializer.Deserialize(json, NativeJson.Default.KeyboardOptions) ?? new KeyboardOptions();
+        return new KeyboardMetadataCollector(options.IntervalSeconds, options.IncludeEmptyIntervals,
+            string.Join(",", options.SelectedKeys ?? []), options.PreciseLogging);
     }
 
     [UnmanagedCallersOnly(EntryPoint = "osk_start")]
@@ -122,10 +131,14 @@ internal static unsafe class Exports
 internal sealed record SessionOptions(
     int ThresholdSeconds = IdleActivityCollector.DefaultThresholdSeconds, bool RecordLock = false, bool RecordSleep = false);
 
+internal sealed record KeyboardOptions(
+    int IntervalSeconds = 5, bool IncludeEmptyIntervals = false, string[]? SelectedKeys = null, bool PreciseLogging = false);
+
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]
 [JsonSerializable(typeof(CollectorEvent))]
 [JsonSerializable(typeof(MouseCollectionOptions))]
 [JsonSerializable(typeof(WindowCollectionOptions))]
 [JsonSerializable(typeof(SessionOptions))]
+[JsonSerializable(typeof(KeyboardOptions))]
 internal partial class NativeJson : JsonSerializerContext;

@@ -121,8 +121,14 @@ public partial class TestWorkspaceViewModel : ViewModelBase
             ]));
 
         if (project.CollectKeyboardMetadata)
-            items.Add(new("Keyboard metadata", "Optional metadata without typed text", "Implementation pending",
-            [new("Events", "Keyboard metadata", "Planned; consent required", "High")]));
+            items.Add(new("Keyboard activity", "Key press counts and optional events from the current Windows desktop", "Available in Playground",
+            [
+                new("Timing", "Counting interval (seconds)", project.KeyboardIntervalSeconds.ToString(), "N/A"),
+                new("Events", "Include empty intervals", project.IncludeEmptyKeyboardIntervals ? "On" : "Off", "Low to medium"),
+                new("Events", "Key press count", "On", "Low to medium"),
+                new("Events", "Selected keys", string.Join(", ", project.KeyboardSelectedKeys ?? []), "Medium"),
+                new("Events", "Precise logging", project.KeyboardPreciseLogging ? "On" : "Off", "High")
+            ]));
 
         if (project.CollectTimer)
             items.Add(new("Experiment timer", "Elapsed experiment time", "Available in Playground",
@@ -170,7 +176,7 @@ public partial class TestWorkspaceViewModel : ViewModelBase
         if (project.CollectWindowActivity) collectors.Add("Window activity");
         if (project.CollectMouseActivity) collectors.Add("Mouse activity");
         if (project.CollectIdleActivity) collectors.Add("Session Activity");
-        if (project.CollectKeyboardMetadata) collectors.Add("Keyboard metadata");
+        if (project.CollectKeyboardMetadata) collectors.Add("Keyboard activity");
         if (project.CollectTimer) collectors.Add("Experiment timer");
         return collectors;
     }

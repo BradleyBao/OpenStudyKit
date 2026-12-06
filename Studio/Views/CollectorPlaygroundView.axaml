@@ -50,6 +50,14 @@
                                                 <CheckBox Content="Lock and unlock" IsChecked="{Binding RecordSessionLock}" IsEnabled="{Binding !IsSelected}"/>
                                                 <CheckBox Content="Sleep and resume" IsChecked="{Binding RecordSystemSleep}" IsEnabled="{Binding !IsSelected}"/>
                                             </StackPanel>
+                                            <StackPanel IsVisible="{Binding IsKeyboard}" Spacing="4" Margin="25,4,0,0">
+                                                <TextBlock Text="Counting interval (seconds)"/>
+                                                <NumericUpDown Value="{Binding KeyboardIntervalSeconds}" IsEnabled="{Binding !IsSelected}" Minimum="1" Maximum="60" Increment="1" Width="130" HorizontalAlignment="Left"/>
+                                                <CheckBox Content="Include empty intervals" IsChecked="{Binding IncludeEmptyKeyboardIntervals}" IsEnabled="{Binding !IsSelected}"/>
+                                                <TextBlock Text="Selected keys (medium risk)" />
+                                                <TextBox Text="{Binding KeyboardSelectedKeys}" PlaceholderText="LeftAlt, Enter" MaxWidth="260" HorizontalAlignment="Left" IsEnabled="{Binding !IsSelected}"/>
+                                                <CheckBox Content="Precise logging (high risk)" IsChecked="{Binding KeyboardPreciseLogging}" IsEnabled="{Binding !IsSelected}"/>
+                                            </StackPanel>
                                         </StackPanel>
                                         <TextBlock Grid.Column="1" Text="{Binding Status}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                         <StackPanel Grid.Row="1" Grid.ColumnSpan="2" IsVisible="{Binding IsConfigurable}" Spacing="7" Margin="25,10,0,0">
@@ -92,7 +100,6 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock Text="Keyboard metadata is sensitive and requires explicit consent and platform permissions before real collection." Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" Margin="0,16,0,0"/>
                 </StackPanel>
             </ScrollViewer>
 
