@@ -11,7 +11,9 @@ def run_example(kind, options, description):
     parser = argparse.ArgumentParser(description=description)
     default_library = Path(__file__).resolve().parent.parent / "artifacts/native/win-x64/OpenStudyKitCollectors.dll"
     parser.add_argument("library", nargs="?", type=Path, default=default_library)
-    parser.add_argument("--seconds", type=float, default=10)
+    duration = parser.add_mutually_exclusive_group()
+    duration.add_argument("--seconds", type=float, default=10)
+    duration.add_argument("--forever", action="store_true", help="Run until Ctrl+C")
     args = parser.parse_args()
     if args.seconds <= 0:
         parser.error("--seconds must be positive")
@@ -48,8 +50,10 @@ def run_example(kind, options, description):
         check(library.osk_start(handle))
         try:
             print(description, flush=True)
-            deadline = time.monotonic() + args.seconds
-            while time.monotonic() < deadline:
+            deadline = None if args.forever else time.monotonic() + args.seconds
+            if args.forever:
+                print("Running until Ctrl+C.", flush=True)
+            while deadline is None or time.monotonic() < deadline:
                 size = check(library.osk_read(handle, buffer, len(buffer)))
                 if size > len(buffer):
                     buffer = ctypes.create_string_buffer(size)
@@ -57,6 +61,8 @@ def run_example(kind, options, description):
                     print(json.dumps(json.loads(buffer.raw[:size])), flush=True)
                 else:
                     time.sleep(0.02)
+        except KeyboardInterrupt:
+            print("\nStopping collection.", flush=True)
         finally:
             check(library.osk_stop(handle))
     finally:
