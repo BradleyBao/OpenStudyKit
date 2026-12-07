@@ -1,5 +1,7 @@
 # OpenStudyKit
 
+<img src="docs/assets/openstudykit-logo.svg" alt="OpenStudyKit logo" width="240">
+
 A kit for researching purpose.
 
 ## Collectors

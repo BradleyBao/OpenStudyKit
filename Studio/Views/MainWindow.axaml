@@ -6,6 +6,7 @@
         x:Class="Studio.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="OpenStudyKit Studio" Width="1100" Height="760" MinWidth="760" MinHeight="580"
+        Icon="/Assets/openstudykit-studio.ico"
         Background="{DynamicResource PageBackgroundBrush}" FontFamily="Inter, sans-serif">
     <Window.Styles>
         <Style Selector="TextBlock"><Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/></Style>
@@ -22,6 +23,7 @@
         <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="24,0">
             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Image Source="/Assets/openstudykit-studio.png" Width="24" Height="24" VerticalAlignment="Center"/>
                     <TextBlock Text="OpenStudyKit" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <Border Width="1" Height="18" Background="{DynamicResource BorderBrush}" VerticalAlignment="Center"/>
                     <TextBlock Text="STUDIO" Classes="label" VerticalAlignment="Center"/>
