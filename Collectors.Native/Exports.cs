@@ -18,7 +18,7 @@ internal static unsafe class Exports
     private static int AvailableCollectors => CollectorPlatformDetection.Current switch
     {
         CollectorPlatform.Windows => 15,
-        CollectorPlatform.MacOS => 2,
+        CollectorPlatform.MacOS => 6,
         _ => 0
     };
 

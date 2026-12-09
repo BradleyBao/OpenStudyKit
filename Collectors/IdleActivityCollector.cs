@@ -21,7 +21,7 @@ public sealed class IdleActivityCollector : CollectorBase
     public IdleActivityCollector(int thresholdSeconds = DefaultThresholdSeconds,
         bool recordLock = false, bool recordSleep = false) : base(new CollectorMetadata(
         "idle-activity", "Session Activity", "Active and idle states with optional lock and sleep events",
-        false, ["Windows"], [],
+        false, ["Windows", "macOS"], [],
         [new CollectorField("secondsSinceLastInput", "decimal", "Time since last session input on active and idle events")]))
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(thresholdSeconds, 1);
@@ -35,8 +35,8 @@ public sealed class IdleActivityCollector : CollectorBase
 
     public override async Task StartAsync(CancellationToken cancellationToken = default)
     {
-        if (!OperatingSystem.IsWindows())
-            throw new PlatformNotSupportedException("Session Activity collection currently supports Windows only.");
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS())
+            throw new PlatformNotSupportedException("Session Activity requires Windows or macOS.");
 
         await _lifecycle.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -45,14 +45,17 @@ public sealed class IdleActivityCollector : CollectorBase
             if (_worker is { IsCompleted: false }) return;
             await StopCoreAsync().ConfigureAwait(false);
             var initialSeconds = ReadIdleSeconds() ?? throw new Win32Exception(
-                Marshal.GetLastWin32Error(), "Could not read Windows session input activity.");
+                Marshal.GetLastWin32Error(), "Could not read session input activity.");
             _session = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             var token = _session.Token;
             var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             IsRunning = true;
-            _worker = Task.Run(() => OperatingSystem.IsWindows()
-                ? MonitorAsync(initialSeconds, ready, token)
-                : throw new PlatformNotSupportedException());
+            _worker = OperatingSystem.IsMacOS()
+                ? Task.Factory.StartNew(() => MonitorMac(initialSeconds, ready, token),
+                    CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)
+                : Task.Run(() => OperatingSystem.IsWindows()
+                    ? MonitorAsync(initialSeconds, ready, token)
+                    : throw new PlatformNotSupportedException());
             try { await ready.Task.ConfigureAwait(false); }
             catch
             {
@@ -163,8 +166,50 @@ public sealed class IdleActivityCollector : CollectorBase
         }
     }
 
+    private void MonitorMac(double initialSeconds, TaskCompletionSource ready, CancellationToken token)
+    {
+        try
+        {
+            token.ThrowIfCancellationRequested();
+            using var notifications = new MacSessionNotifications(_recordLock, _recordSleep);
+            bool? wasIdle = null;
+            bool locked = notifications.IsLocked;
+            bool sleeping = false;
+            ready.TrySetResult();
+            double seconds = initialSeconds;
+            while (!token.IsCancellationRequested)
+            {
+                while (notifications.Markers.TryDequeue(out var marker))
+                {
+                    if (marker.Type is "locked" or "unlocked") locked = marker.Type == "locked";
+                    if (marker.Type is "suspended" or "resumed") sleeping = marker.Type == "suspended";
+                    Publish(marker.Type, new Dictionary<string, string>(), marker.Timestamp);
+                    wasIdle = null;
+                }
+
+                var idle = seconds >= ThresholdSeconds;
+                if (!locked && !sleeping && wasIdle != idle)
+                {
+                    wasIdle = idle;
+                    Publish(idle ? "idle" : "active", new Dictionary<string, string>
+                    {
+                        ["secondsSinceLastInput"] = seconds.ToString("F3", CultureInfo.InvariantCulture)
+                    });
+                }
+
+                notifications.Wait(token);
+                seconds = MacSessionNotifications.IdleSeconds();
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { ready.TrySetCanceled(token); }
+        catch (Exception exception) when (ready.TrySetException(exception)) { }
+        finally { IsRunning = false; }
+    }
+
     private static double? ReadIdleSeconds()
     {
+        if (OperatingSystem.IsMacOS()) return MacSessionNotifications.IdleSeconds();
+
         var info = new LastInputInfo { Size = (uint)Marshal.SizeOf<LastInputInfo>() };
         if (!GetLastInputInfo(ref info)) return null;
 

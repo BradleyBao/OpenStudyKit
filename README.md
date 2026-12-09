@@ -88,7 +88,7 @@ Studio Playground counts key presses across the current Windows desktop when ena
 | Window    | O       | O     | X          | X              |
 | Mouse     | O       | X     | X          | X              |
 | Presence  | O       | X     | X          | X              |
-| Session   | O       | X     | X          | X              |
+| Session   | O       | O     | X          | X              |
 | Keyboard  | O       | X     | X          | X              |
 
 This table describes collector support by platform. See the [Collector Reference](docs/collector-reference.md#availability-and-defaults) for integration by application and API.

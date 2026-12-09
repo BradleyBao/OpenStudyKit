@@ -111,7 +111,7 @@ public partial class TestWorkspaceViewModel : ViewModelBase
         }
 
         if (project.CollectIdleActivity)
-            items.Add(new("Session Activity", "Active and idle states with optional lock and sleep events", "Windows implementation",
+            items.Add(new("Session Activity", "Active and idle states with optional lock and sleep events", "Windows and macOS",
             [
                 new("Events", "Lock and unlock", project.RecordSessionLock ? "On" : "Off", "Low to medium"),
                 new("Events", "Sleep and resume", project.RecordSystemSleep ? "On" : "Off", "Low to medium"),

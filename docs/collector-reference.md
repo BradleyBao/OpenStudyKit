@@ -8,7 +8,7 @@ This reference covers collector configuration, defaults, event types, output fie
 | ----------------- | ----------------------------------- | ----------------------- | --------------- |
 | Window Activity   | Windows                             | Yes                     | 2               |
 | Mouse Activity    | Windows                             | Yes                     | 1               |
-| Session Activity  | Windows                             | Yes                     | 4               |
+| Session Activity  | Windows, macOS                      | Yes                     | 4               |
 | Experiment timer  | Windows, macOS, Linux               | Yes                     | —               |
 | Keyboard activity | Windows interactive desktop         | Yes                     | 8               |
 | OpenStudyLog      | System events, displayed by default | —                       | —               |
@@ -97,7 +97,7 @@ Both Window and Mouse accept one entry per line in Studio, or string arrays in n
 
 ## Session Activity
 
-Studio displays **Session Activity** and uses `session-activity` in Playground activity lines. The raw collector ID is `idle-activity`. The collector uses Windows session input timing.
+Studio displays **Session Activity** and uses `session-activity` in Playground activity lines. The raw collector ID is `idle-activity`. The collector uses the operating system’s session idle time. On macOS, lock state is sampled and sleep and wake are reported through IOKit.
 
 | Studio option            | Native JSON key    | Default | Accepted values              | Effect                                                                  |
 | ------------------------ | ------------------ | ------- | ---------------------------- | ----------------------------------------------------------------------- |
@@ -109,8 +109,8 @@ Studio displays **Session Activity** and uses `session-activity` in Playground a
 | ---------------------- | ------------------------------------------------------------------- | ----------------------- |
 | `active`               | Observed inactivity is below the threshold                          | `secondsSinceLastInput` |
 | `idle`                 | Observed inactivity is at or above the threshold                    | `secondsSinceLastInput` |
-| `locked`, `unlocked`   | Windows lock or unlock notification with lock recording enabled     | Empty                   |
-| `suspended`, `resumed` | Windows suspend or resume notification with sleep recording enabled | Empty                   |
+| `locked`, `unlocked`   | Screen lock or unlock with lock recording enabled     | Empty                   |
+| `suspended`, `resumed` | System sleep or wake with sleep recording enabled | Empty                   |
 
 The collector emits an initial state, then samples approximately every 500 ms and emits state changes. After a tracked interruption it emits a fresh state once sampling can resume. `secondsSinceLastInput` is expressed in seconds with three decimal places. The threshold is a classification rule. Its event timestamp is the observation time, so exact transition times and interval totals require care in analysis.
 
