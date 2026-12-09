@@ -260,6 +260,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void StartCreating()
     {
+        _savedDraft = null;
         ProjectName = ResearchTitle = Researcher = Contact = Description = ConsentText = ConsentPdfSourcePath = ConsentUrl = DataRetention = ErrorMessage = "";
         DatabaseApiUrl = ServerUrl = "";
         StatusMessage = "";
@@ -301,6 +302,11 @@ public partial class MainViewModel : ViewModelBase
     private void OpenProject(ResearchProject? project)
     {
         if (project is null) return;
+        if (project.Draft is { } draft)
+        {
+            ResumeDraft(project, draft);
+            return;
+        }
         TestWorkspace = new TestWorkspaceViewModel(project, () => TestWorkspace = null);
     }
 
@@ -339,10 +345,18 @@ public partial class MainViewModel : ViewModelBase
     {
         if (IsProjectCreated) return;
         ErrorMessage = "";
+        for (var step = 1; step <= 7; step++)
+        {
+            var error = GetStepError(step);
+            if (error.Length == 0) continue;
+            StepIndex = step;
+            ErrorMessage = error;
+            return;
+        }
         string importedPdf = "";
         try
         {
-            var projectId = Guid.NewGuid();
+            var projectId = _savedDraft?.Id ?? Guid.NewGuid();
             if (IsPdfConsent)
                 importedPdf = _store.ImportConsentPdf(ConsentPdfSourcePath, projectId);
 
@@ -385,9 +399,10 @@ public partial class MainViewModel : ViewModelBase
                 CreatedAt = DateTimeOffset.UtcNow
             };
 
-            _store.Save([.. Projects, project]);
-            Projects.Insert(0, project);
-            OnPropertyChanged(nameof(HasNoProjects));
+            SaveProjectEntry(project);
+            if (_savedDraft?.Draft?.ConsentPdfSourcePath is { Length: > 0 } draftPdf)
+                TryDeleteConsentCopy(draftPdf);
+            _savedDraft = null;
             CreatedProject = project;
             IsProjectCreated = true;
         }
@@ -421,7 +436,11 @@ public partial class MainViewModel : ViewModelBase
 
     private bool ValidateCurrentStep()
     {
-        ErrorMessage = StepIndex switch
+        ErrorMessage = GetStepError(StepIndex);
+        return ErrorMessage.Length == 0;
+    }
+
+    private string GetStepError(int step) => step switch
         {
             1 when string.IsNullOrWhiteSpace(ProjectName) => "Enter a project name.",
             2 when string.IsNullOrWhiteSpace(ResearchTitle) || string.IsNullOrWhiteSpace(Researcher) || string.IsNullOrWhiteSpace(Contact)
@@ -453,8 +472,6 @@ public partial class MainViewModel : ViewModelBase
                 => "Enter a valid HTTPS OpenStudyKit Server URL and port (1-65535).",
             _ => ""
         };
-        return ErrorMessage.Length == 0;
-    }
 
     private static bool IsValidEndpoint(string? url, decimal port) =>
         port is >= 1 and <= 65535 && port == decimal.Truncate(port) &&

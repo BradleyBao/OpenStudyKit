@@ -7,6 +7,8 @@ namespace Studio.Models;
 public sealed class ResearchProject
 {
     public Guid Id { get; init; }
+    public ResearchDraft? Draft { get; init; }
+    public bool IsDraft => Draft is not null;
     public string Name { get; init; } = "";
     public string Title { get; init; } = "";
     public string Researcher { get; init; } = "";
