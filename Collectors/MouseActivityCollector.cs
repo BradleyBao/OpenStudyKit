@@ -206,6 +206,7 @@ public sealed class MouseActivityCollector : CollectorBase
 {
     private readonly SemaphoreSlim _lifecycle = new(1, 1);
     private WindowsMouseTracker? _tracker;
+    private MacMouseTracker? _macTracker;
     private Channel<MouseInput>? _events;
     private Task? _processor;
     public override Task? BackgroundWork => _processor;
@@ -218,7 +219,7 @@ public sealed class MouseActivityCollector : CollectorBase
 
     public MouseActivityCollector(MouseCollectionOptions? options = null) : base(new CollectorMetadata(
         "mouse-activity", "Mouse activity", "Records selected clicks, double-clicks, wheel scrolling, and pointer movement, with optional coordinates and foreground window details.",
-        false, ["Windows"], [],
+        false, ["Windows", "macOS"], [],
         [
             new CollectorField("timestamp", "datetime", "Event time; always recorded"),
             new CollectorField("x", "number", "Optional pointer X coordinate"),
@@ -236,8 +237,8 @@ public sealed class MouseActivityCollector : CollectorBase
 
     public override async Task StartAsync(CancellationToken cancellationToken = default)
     {
-        if (!OperatingSystem.IsWindows())
-            throw new PlatformNotSupportedException("Mouse activity collection currently supports Windows only.");
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS())
+            throw new PlatformNotSupportedException("Mouse activity collection supports Windows and macOS.");
 
         await _lifecycle.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -252,6 +253,23 @@ public sealed class MouseActivityCollector : CollectorBase
                 SingleWriter = true,
                 FullMode = BoundedChannelFullMode.DropOldest
             });
+            if (OperatingSystem.IsMacOS())
+            {
+                var trackerMac = new MacMouseTracker((type, x, y, delta, clickCount, timestamp) =>
+                    events.Writer.TryWrite(new MouseInput((int)type, x, y, delta, 0, IntPtr.Zero, clickCount, timestamp)));
+                ulong mask = 0;
+                if (Options.Clicks || Options.DoubleClicks) mask |= (1UL << 1) | (1UL << 3) | (1UL << 25);
+                if (Options.Movement) mask |= (1UL << 5) | (1UL << 6) | (1UL << 7) | (1UL << 27);
+                if (Options.Scroll) mask |= 1UL << 22;
+                try { await trackerMac.StartAsync(mask, error => events.Writer.TryComplete(error)).ConfigureAwait(false); }
+                catch { trackerMac.Dispose(); throw; }
+                _macTracker = trackerMac;
+                _events = events;
+                _processor = Task.Run(() => ProcessEventsAsync(events.Reader));
+                IsRunning = true;
+                return;
+            }
+
             var tracker = new WindowsMouseTracker();
             Action<int, int, int, int, long> handler = (type, x, y, wheelDelta, clockTicks) =>
             {
@@ -296,8 +314,12 @@ public sealed class MouseActivityCollector : CollectorBase
         try
         {
             if (!IsRunning) return;
-            _tracker!.MouseEvent -= _handler;
-            _tracker.Dispose();
+            if (_tracker is not null)
+            {
+                _tracker.MouseEvent -= _handler;
+                _tracker.Dispose();
+            }
+            _macTracker?.Dispose();
             _events!.Writer.TryComplete();
             try
             {
@@ -307,6 +329,7 @@ public sealed class MouseActivityCollector : CollectorBase
             finally
             {
                 _tracker = null;
+                _macTracker = null;
                 _events = null;
                 _handler = null;
                 _processor = null;
@@ -330,6 +353,14 @@ public sealed class MouseActivityCollector : CollectorBase
         await foreach (var input in reader.ReadAllAsync().ConfigureAwait(false))
         {
             string? applicationName = null;
+            string? windowTitle = null;
+            if (input.Timestamp.HasValue)
+            {
+                var includeApplication = Options.ApplicationName || Options.IgnoredApplicationNames is { Count: > 0 };
+                var includeTitle = Options.WindowTitle || Options.IgnoredWindowTitleContains is { Count: > 0 };
+                if (includeApplication || includeTitle)
+                    (applicationName, windowTitle) = MacWindowMonitor.ReadMouseContext(includeApplication, includeTitle);
+            }
             if (input.ForegroundWindow != IntPtr.Zero &&
                 (Options.ApplicationName || Options.IgnoredApplicationNames is { Count: > 0 }))
             {
@@ -350,7 +381,6 @@ public sealed class MouseActivityCollector : CollectorBase
                 continue;
             }
 
-            string? windowTitle = null;
             if (input.ForegroundWindow != IntPtr.Zero &&
                 (Options.WindowTitle || Options.IgnoredWindowTitleContains is { Count: > 0 }))
             {
@@ -383,12 +413,24 @@ public sealed class MouseActivityCollector : CollectorBase
             if (Options.WindowTitle && windowTitle is not null)
                 data["windowTitle"] = windowTitle;
 
-            Publish(eventType, data);
+            Publish(eventType, data, input.Timestamp ?? DateTimeOffset.UtcNow);
         }
     }
 
     private string? GetEventType(MouseInput input)
     {
+        if (input.Timestamp.HasValue)
+        {
+            return input.Type switch
+            {
+                1 or 3 or 25 when input.ClickCount == 2 => Options.DoubleClicks ? "double-click" : null,
+                1 or 3 or 25 => Options.Clicks ? "click" : null,
+                22 => Options.Scroll ? "scroll" : null,
+                5 or 6 or 7 or 27 => Options.Movement ? "move" : null,
+                _ => null
+            };
+        }
+
         switch (input.Type)
         {
             case NativeMethods.WM_LBUTTONDOWN:
@@ -400,8 +442,8 @@ public sealed class MouseActivityCollector : CollectorBase
                     Math.Abs(input.Y - _lastClickY) <= NativeMethods.GetSystemMetrics(37) / 2;
                 _lastClickType = doubleClick ? 0 : input.Type;
                 _lastClickTime = input.ClockTicks;
-                _lastClickX = input.X;
-                _lastClickY = input.Y;
+                _lastClickX = (int)input.X;
+                _lastClickY = (int)input.Y;
                 return doubleClick ? (Options.DoubleClicks ? "double-click" : null) : (Options.Clicks ? "click" : null);
             case NativeMethods.WM_MOUSEWHEEL:
             case NativeMethods.WM_MOUSEHWHEEL:
@@ -413,5 +455,6 @@ public sealed class MouseActivityCollector : CollectorBase
         }
     }
 
-    private readonly record struct MouseInput(int Type, int X, int Y, int WheelDelta, long ClockTicks, IntPtr ForegroundWindow);
+    private readonly record struct MouseInput(int Type, double X, double Y, long WheelDelta,
+        long ClockTicks, IntPtr ForegroundWindow, long ClickCount = 0, DateTimeOffset? Timestamp = null);
 }

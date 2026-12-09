@@ -107,7 +107,7 @@ public partial class TestWorkspaceViewModel : ViewModelBase
                 new CollectorOverviewOption("Filter", $"Ignore foreground application name: {name}", "Active", "N/A")));
             subitems.AddRange((options.IgnoredWindowTitleContains ?? []).Select(title =>
                 new CollectorOverviewOption("Filter", $"Ignore foreground title containing: {title}", "Active", "N/A")));
-            items.Add(new("Mouse activity", "Mouse input and optional foreground context", "Windows implementation", subitems));
+            items.Add(new("Mouse activity", "Mouse input and optional foreground context", "Windows and macOS", subitems));
         }
 
         if (project.CollectIdleActivity)

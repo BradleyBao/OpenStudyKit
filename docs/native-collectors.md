@@ -115,3 +115,5 @@ See the [supported key names](collector-reference.md#keyboard-activity).
 
 Future macOS and Linux builds
 require their own native binaries and platform collector implementations.
+
+On macOS, Mouse Activity is available as kind 1. Allow Input Monitoring for the host application and Accessibility if you use foreground application or title fields or filters.
