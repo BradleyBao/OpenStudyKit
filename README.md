@@ -85,7 +85,7 @@ Studio Playground counts key presses across the current Windows desktop when ena
 
 | Collector | Windows | MacOS | Plasma x11 | Plasma Wayland |
 | --------- | ------- | ----- | ---------- | -------------- |
-| Window    | O       | X     | X          | X              |
+| Window    | O       | O     | X          | X              |
 | Mouse     | O       | X     | X          | X              |
 | Presence  | O       | X     | X          | X              |
 | Session   | O       | X     | X          | X              |
@@ -96,3 +96,5 @@ This table describes collector support by platform. See the [Collector Reference
 - X: Either not supported or not implemented yet.
 - P: Partially implemented.
 - O: Fully implemented.
+
+On macOS, Window Activity requires Accessibility permission. It detects focus, open, close, minimize, and restore for windows exposed through Accessibility. Changes that happen between polls may be missed.

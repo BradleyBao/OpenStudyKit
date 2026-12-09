@@ -478,6 +478,7 @@ public partial class MainViewModel : ViewModelBase
         {
             Focus = Enabled("focus"), Open = Enabled("open"), Close = Enabled("close"),
             Minimize = Enabled("minimize"), Restore = Enabled("restore"),
+            Maximize = Enabled("maximize"), FullScreen = Enabled("fullScreen"),
             ApplicationName = Enabled("applicationName"), ProcessId = Enabled("processId"),
             WindowTitle = Enabled("windowTitle"),
             IgnoredApplicationNames = SplitFilterLines(IgnoredWindowApplications),

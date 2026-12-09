@@ -20,7 +20,8 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
     public CollectorPlaygroundViewModel(Action close)
     {
         _close = close;
-        WindowOptions = WindowCollectionSchema.Options.Select(option => new CollectionOptionViewModel(option)).ToArray();
+        WindowOptions = WindowCollectionSchema.Options.Select(option => new CollectionOptionViewModel(option,
+            WindowCollectionSchema.GetPlatformRestriction(option.Id, CollectorPlatformDetection.Current))).ToArray();
         MouseOptions = MouseCollectionSchema.Options.Select(option => new CollectionOptionViewModel(option)).ToArray();
         Collectors =
         [
@@ -278,6 +279,7 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
         {
             Focus = Enabled("focus"), Open = Enabled("open"), Close = Enabled("close"),
             Minimize = Enabled("minimize"), Restore = Enabled("restore"),
+            Maximize = Enabled("maximize"), FullScreen = Enabled("fullScreen"),
             ApplicationName = Enabled("applicationName"), ProcessId = Enabled("processId"),
             WindowTitle = Enabled("windowTitle"),
             IgnoredApplicationNames = SplitFilterLines(WindowCollector.IgnoredApplications),

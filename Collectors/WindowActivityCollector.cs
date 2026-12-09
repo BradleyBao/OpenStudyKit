@@ -6,7 +6,13 @@ using System.Text;
 
 namespace OpenStudyKit.Collectors;
 
-internal sealed class GlobalWindowMonitor : IDisposable
+internal interface IWindowMonitor : IDisposable
+{
+    event Action<string, WindowInfo>? WindowEvent;
+    void Start();
+}
+
+internal sealed class GlobalWindowMonitor : IWindowMonitor
 {
     private const uint EventSystemForeground = 0x0003;
     private const uint EventSystemMinimizeStart = 0x0016;
@@ -16,6 +22,36 @@ internal sealed class GlobalWindowMonitor : IDisposable
     private const uint WmQuit = 0x0012;
     private const int ObjidWindow = 0;
     private const int ChildidSelf = 0;
+
+    private const uint EventObjectLocationChange = 0x800B;
+    private readonly Dictionary<nint, (bool Maximized, bool FullScreen)> _states = [];
+
+    [StructLayout(LayoutKind.Sequential)]
+    private record struct Bounds(int Left, int Top, int Right, int Bottom);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo
+    {
+        public int Size;
+        public Bounds Monitor;
+        public Bounds Work;
+        public uint Flags;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool IsZoomed(nint window);
+    [DllImport("user32.dll")]
+    private static extern bool IsIconic(nint window);
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(nint window, out Bounds bounds);
+    [DllImport("user32.dll")]
+    private static extern nint MonitorFromWindow(nint window, uint flags);
+    [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    private static extern bool GetMonitorInfo(nint monitor, ref MonitorInfo info);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
+    private static extern int GetWindowLong(nint window, int index);
+
+    private bool TracksSize => _options.Maximize || _options.FullScreen;
 
     private readonly List<IntPtr> _hooks = [];
     private readonly Dictionary<IntPtr, WindowInfo> _windows = [];
@@ -86,7 +122,8 @@ internal sealed class GlobalWindowMonitor : IDisposable
                 PeekMessage(out _, IntPtr.Zero, 0, 0, 0);
                 if (_options.Focus) Register(EventSystemForeground);
                 if (_options.Open || _options.Close) Register(EventObjectCreate);
-                if (_options.Close) Register(EventObjectDestroy);
+                if (_options.Close || TracksSize) Register(EventObjectDestroy);
+                if (TracksSize) Register(EventObjectLocationChange);
                 if (_options.Minimize) Register(EventSystemMinimizeStart);
                 if (_options.Restore) Register(EventSystemMinimizeEnd);
                 ready.Set();
@@ -107,6 +144,7 @@ internal sealed class GlobalWindowMonitor : IDisposable
                 foreach (var hook in _hooks) UnhookWinEvent(hook);
                 _hooks.Clear();
                 _windows.Clear();
+                _states.Clear();
             }
         }) { IsBackground = true, Name = "OpenStudyKit Window Monitor" };
         _thread.Start();
@@ -137,7 +175,15 @@ internal sealed class GlobalWindowMonitor : IDisposable
         {
             if (type == EventObjectDestroy)
             {
+                _states.Remove(hwnd);
                 if (_windows.Remove(hwnd, out var closed)) WindowEvent?.Invoke("close", closed);
+                return;
+            }
+
+            if (type == EventObjectLocationChange)
+            {
+                if (objectId == ObjidWindow && childId == ChildidSelf && GetAncestor(hwnd, 2) == hwnd)
+                    ObserveSize(hwnd);
                 return;
             }
 
@@ -164,6 +210,26 @@ internal sealed class GlobalWindowMonitor : IDisposable
         {
             // Native callbacks must not throw across the Win32 boundary.
         }
+    }
+
+    private void ObserveSize(nint window)
+    {
+        if (IsIconic(window)) return;
+        bool maximized = IsZoomed(window);
+        bool fullScreen = false;
+        if (_options.FullScreen && (GetWindowLong(window, -16) & 0x00C00000) == 0 &&
+            GetWindowRect(window, out var bounds))
+        {
+            var monitor = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+            fullScreen = GetMonitorInfo(MonitorFromWindow(window, 2), ref monitor) && bounds == monitor.Monitor;
+        }
+
+        _states.TryGetValue(window, out var previous);
+        _states[window] = (maximized, fullScreen);
+        if (_options.Maximize && maximized != previous.Maximized)
+            WindowEvent?.Invoke(maximized ? "maximize" : "exit-maximize", ReadInfo(window));
+        if (_options.FullScreen && fullScreen != previous.FullScreen)
+            WindowEvent?.Invoke(fullScreen ? "enter-full-screen" : "exit-full-screen", ReadInfo(window));
     }
 
     private WindowInfo ReadInfo(IntPtr hwnd)
@@ -208,12 +274,14 @@ internal sealed record WindowInfo(uint ProcessId, string? ApplicationName, strin
 public sealed class WindowActivityCollector : CollectorBase
 {
     private readonly SemaphoreSlim _lifecycle = new(1, 1);
-    private GlobalWindowMonitor? _monitor;
+    private IWindowMonitor? _monitor;
     private bool _disposed;
 
     public WindowActivityCollector(WindowCollectionOptions? options = null) : base(new CollectorMetadata(
-        "window-activity", "Window activity", "Foreground window and lifecycle events",
-        false, ["Windows"], [],
+        "window-activity", "Window activity", OperatingSystem.IsMacOS()
+            ? "Foreground window and lifecycle events. Requires Accessibility permission on macOS. Brief changes and windows that apps do not expose may be missed."
+            : "Foreground window and lifecycle events",
+        false, ["Windows", "macOS"], [],
         [
             new CollectorField("timestamp", "datetime", "Event time; always included"),
             new CollectorField("applicationName", "string", "Optional process name"),
@@ -229,14 +297,16 @@ public sealed class WindowActivityCollector : CollectorBase
 
     public override async Task StartAsync(CancellationToken cancellationToken = default)
     {
-        if (!OperatingSystem.IsWindows())
-            throw new PlatformNotSupportedException("Window activity collection currently supports Windows only.");
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS())
+            throw new PlatformNotSupportedException("Window activity collection requires Windows or macOS.");
         await _lifecycle.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (IsRunning) return;
-            var monitor = new GlobalWindowMonitor(Options);
+            IWindowMonitor monitor = OperatingSystem.IsMacOS()
+                ? new MacWindowMonitor(Options)
+                : new GlobalWindowMonitor(Options);
             monitor.WindowEvent += OnWindowEvent;
             try
             {
@@ -260,10 +330,14 @@ public sealed class WindowActivityCollector : CollectorBase
         try
         {
             if (!IsRunning) return;
-            _monitor!.WindowEvent -= OnWindowEvent;
-            _monitor.Dispose();
-            _monitor = null;
-            IsRunning = false;
+            var monitor = _monitor!;
+            monitor.WindowEvent -= OnWindowEvent;
+            try { monitor.Dispose(); }
+            finally
+            {
+                _monitor = null;
+                IsRunning = false;
+            }
         }
         finally { _lifecycle.Release(); }
     }

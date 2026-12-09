@@ -69,6 +69,7 @@
                                                                 <CheckBox IsChecked="{Binding IsEnabled}">
                                                                     <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
                                                                 </CheckBox>
+                                                                <TextBlock Text="{Binding Restriction}" IsVisible="{Binding HasRestriction}" Foreground="{DynamicResource SecondaryTextBrush}" TextWrapping="Wrap" Margin="24,0,0,0"/>
                                                                 <StackPanel Orientation="Horizontal" Spacing="8" Margin="24,0,0,0">
                                                                     <TextBlock Text="{Binding Category}" Foreground="{DynamicResource MutedTextBrush}" FontSize="11"/>
                                                                     <TextBlock Text="{Binding PrivacyRisk}" Foreground="{DynamicResource MutedTextBrush}" FontSize="11"/>

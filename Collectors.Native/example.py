@@ -1,25 +1,47 @@
-"""Read Session Activity events using only Python's standard library."""
+"""Load the native collector library and print events using Python’s standard library."""
 
 import argparse
 import ctypes
 import json
+import platform
 import time
 from pathlib import Path
 
 
 def run_example(kind, options, description):
     parser = argparse.ArgumentParser(description=description)
-    default_library = Path(__file__).resolve().parent.parent / "artifacts/native/win-x64/OpenStudyKitCollectors.dll"
-    parser.add_argument("library", nargs="?", type=Path, default=default_library)
+    parser.add_argument("library", nargs="?", type=Path, help="Path to the native collector library")
     duration = parser.add_mutually_exclusive_group()
     duration.add_argument("--seconds", type=float, default=10)
     duration.add_argument("--forever", action="store_true", help="Run until Ctrl+C")
     args = parser.parse_args()
     if args.seconds <= 0:
         parser.error("--seconds must be positive")
-    if not args.library.is_file():
-        parser.error(f"DLL not found at {args.library}. Run scripts/build-native.ps1 first.")
-    library = ctypes.CDLL(str(args.library.resolve()))
+    system = platform.system()
+    machine = platform.machine().lower()
+    architecture = {"amd64": "x64", "x86_64": "x64", "aarch64": "arm64", "arm64": "arm64"}.get(machine)
+    library_path = args.library
+    if library_path is None:
+        target = {"Windows": ("win", "dll"), "Darwin": ("osx", "dylib"), "Linux": ("linux", "so")}.get(system)
+        if target is None or architecture is None or (system == "Windows" and architecture != "x64"):
+            print(f"Not supported on {system} ({machine}).")
+            return
+        os_id, extension = target
+        root = Path(__file__).resolve().parent.parent
+        library_path = root / "artifacts" / "native" / f"{os_id}-{architecture}" / f"OpenStudyKitCollectors.{extension}"
+
+    if not library_path.is_file():
+        parser.error(f"Native library not found at {library_path}. Build it for your platform or pass its path.")
+    try:
+        library = ctypes.CDLL(str(library_path.resolve()))
+    except OSError as error:
+        parser.error(f"Could not load {library_path}: {error}")
+
+    platform_name = "macOS" if system == "Darwin" else system
+    if not library.osk_supported_collectors() & kind:
+        print(f"Not supported on {platform_name}: this collector is unavailable in the selected library.")
+        return
+
     handle_type = ctypes.c_int64
     signatures = {
         "osk_supported_collectors": [],
@@ -39,15 +61,28 @@ def run_example(kind, options, description):
             raise RuntimeError(f"OpenStudyKit error {status}")
         return status
 
-    if not library.osk_supported_collectors() & kind:
-        parser.error("This collector is unavailable in the selected library")
-
     handle = handle_type()
     config = json.dumps(options).encode("utf-8")
     check(library.osk_create(kind, config, len(config), ctypes.byref(handle)))
     buffer = ctypes.create_string_buffer(4096)
     try:
-        check(library.osk_start(handle))
+        status = library.osk_start(handle)
+        if status == -3 and system == "Darwin" and kind == 2:
+            accessibility = ctypes.CDLL(
+                "/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices"
+            )
+            is_trusted = accessibility.AXIsProcessTrusted
+            is_trusted.argtypes = []
+            is_trusted.restype = ctypes.c_bool
+            if not is_trusted():
+                parser.exit(
+                    1,
+                    "Window Activity requires Accessibility permission on macOS.\n"
+                    "Open System Settings → Privacy & Security → Accessibility and enable "
+                    "the app that launched Python (usually Terminal, iTerm, or your IDE). "
+                    "Quit and reopen that app, then retry.\n",
+                )
+        check(status)
         try:
             print(description, flush=True)
             deadline = None if args.forever else time.monotonic() + args.seconds

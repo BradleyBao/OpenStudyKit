@@ -23,16 +23,12 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: windows-latest
+  metadata:
+    runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.metadata.outputs.tag }}
       prerelease: ${{ steps.metadata.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: "10.0.x"
       - name: Validate release inputs
         id: metadata
         shell: pwsh
@@ -48,43 +44,88 @@ jobs:
           }
           "tag=$env:COMPONENT/v$env:VERSION" >> $env:GITHUB_OUTPUT
           "prerelease=$($env:VERSION.Contains('-').ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
-      - name: Build Windows x64 package
+  build:
+    needs: metadata
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            rid: win-x64
+          - runner: macos-15-intel
+            rid: osx-x64
+          - runner: macos-15
+            rid: osx-arm64
+    runs-on: ${{ matrix.runner }}
+    env:
+      COMPONENT: ${{ inputs.component }}
+      VERSION: ${{ inputs.version }}
+      RID: ${{ matrix.rid }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build Windows package
+        if: runner.os == 'Windows'
         shell: pwsh
-        env:
-          COMPONENT: ${{ inputs.component }}
-          VERSION: ${{ inputs.version }}
         run: |
           if ($env:COMPONENT -eq 'studio') {
-            dotnet publish Studio/Studio.csproj -c Release -r win-x64 --self-contained -o artifacts/release/studio "-p:Version=$env:VERSION"
+            dotnet publish Studio/Studio.csproj -c Release -r $env:RID --self-contained -o artifacts/release/studio "-p:Version=$env:VERSION"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             $files = 'artifacts/release/studio/*'
           } else {
             ./scripts/build-native.ps1
             $files = @('artifacts/native/win-x64/OpenStudyKitCollectors.dll', 'docs/native-collectors.md', 'docs/collector-reference.md')
           }
-          Compress-Archive -Path $files -DestinationPath "artifacts/OpenStudyKit-$env:COMPONENT-$env:VERSION-win-x64.zip"
+          Compress-Archive -Path $files -DestinationPath "artifacts/OpenStudyKit-$env:COMPONENT-$env:VERSION-$env:RID.zip"
+      - name: Build macOS package
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          package_dir=artifacts/release/package
+          mkdir -p "$package_dir"
+          if [[ "$COMPONENT" == studio ]]; then
+            dotnet publish Studio/Studio.csproj -c Release -r "$RID" --self-contained -o "$package_dir" "-p:Version=$VERSION"
+            binary="$package_dir/Studio"
+            test -x "$binary"
+          else
+            dotnet publish Collectors.Native/Collectors.Native.csproj -c Release -r "$RID" -o "artifacts/native/$RID"
+            binary="$package_dir/OpenStudyKitCollectors.dylib"
+            cp "artifacts/native/$RID/OpenStudyKitCollectors.dylib" "$binary"
+            cp docs/native-collectors.md docs/collector-reference.md "$package_dir/"
+          fi
+          expected_arch=x86_64
+          if [[ "$RID" == osx-arm64 ]]; then
+            expected_arch=arm64
+          fi
+          lipo -verify_arch "$expected_arch" "$binary"
+          ditto -c -k "$package_dir" "artifacts/OpenStudyKit-$COMPONENT-$VERSION-$RID.zip"
       - uses: actions/upload-artifact@v4
         with:
-          name: windows-x64-package
+          name: release-${{ matrix.rid }}
           path: artifacts/*.zip
           if-no-files-found: error
 
   draft:
-    needs: build
+    needs: [metadata, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: windows-x64-package
+          pattern: release-*
+          merge-multiple: true
       - name: Create GitHub Release draft
         env:
+          COMPONENT: ${{ inputs.component }}
+          VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.build.outputs.tag }}
+          TAG: ${{ needs.metadata.outputs.tag }}
           RELEASE_NAME: ${{ inputs.release_name }}
-          PRERELEASE: ${{ needs.build.outputs.prerelease }}
+          PRERELEASE: ${{ needs.metadata.outputs.prerelease }}
         run: |
           if git_result=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha 2>/dev/null); then
             if [[ "$git_result" != "$GITHUB_SHA" ]]; then
@@ -92,6 +133,12 @@ jobs:
               exit 1
             fi
           fi
-          args=(--draft --target "$GITHUB_SHA" --title "$RELEASE_NAME" --notes "Windows x64 build from $GITHUB_SHA.")
+          assets=()
+          for rid in win-x64 osx-x64 osx-arm64; do
+            asset="OpenStudyKit-$COMPONENT-$VERSION-$rid.zip"
+            test -f "$asset"
+            assets+=("$asset")
+          done
+          args=(--draft --target "$GITHUB_SHA" --title "$RELEASE_NAME" --notes "Windows x64, macOS Intel, and macOS Apple silicon builds from $GITHUB_SHA.")
           if [[ "$PRERELEASE" == true ]]; then args+=(--prerelease); fi
-          gh release create "$TAG" ./*.zip "${args[@]}"
+          gh release create "$TAG" "${assets[@]}" "${args[@]}"

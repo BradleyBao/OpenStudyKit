@@ -15,7 +15,12 @@ internal static unsafe class Exports
     [UnmanagedCallersOnly(EntryPoint = "osk_supported_collectors")]
     public static int SupportedCollectors() => AvailableCollectors;
 
-    private static int AvailableCollectors => CollectorPlatformDetection.Current == CollectorPlatform.Windows ? 15 : 0;
+    private static int AvailableCollectors => CollectorPlatformDetection.Current switch
+    {
+        CollectorPlatform.Windows => 15,
+        CollectorPlatform.MacOS => 2,
+        _ => 0
+    };
 
     [UnmanagedCallersOnly(EntryPoint = "osk_create")]
     public static int Create(int kind, byte* options, int length, long* handle)

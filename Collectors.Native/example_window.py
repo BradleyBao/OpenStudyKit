@@ -5,6 +5,8 @@ if __name__ == "__main__":
         "focus": True,
         "minimize": True,
         "restore": True,
+        "maximize": True,
+        "fullScreen": True,
         "applicationName": True,
         "windowTitle": False,
-    }, "Switch between windows, or minimize and restore one, to see Window Activity events.")
+    }, "Switch windows, minimize and restore, enter and exit maximize or full screen to see Window Activity events.")
