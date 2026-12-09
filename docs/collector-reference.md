@@ -105,11 +105,11 @@ Studio displays **Session Activity** and uses `session-activity` in Playground a
 | Lock and unlock          | `recordLock`       | Off     | Boolean                      | Reports lock notifications and suspends state sampling while locked     |
 | Sleep and resume         | `recordSleep`      | Off     | Boolean                      | Reports power notifications and suspends state sampling while suspended |
 
-| Event type             | Condition                                                           | Data fields             |
-| ---------------------- | ------------------------------------------------------------------- | ----------------------- |
-| `active`               | Observed inactivity is below the threshold                          | `secondsSinceLastInput` |
-| `idle`                 | Observed inactivity is at or above the threshold                    | `secondsSinceLastInput` |
-| `locked`, `unlocked`   | Screen lock or unlock with lock recording enabled     | Empty                   |
+| Event type             | Condition                                         | Data fields             |
+| ---------------------- | ------------------------------------------------- | ----------------------- |
+| `active`               | Observed inactivity is below the threshold        | `secondsSinceLastInput` |
+| `idle`                 | Observed inactivity is at or above the threshold  | `secondsSinceLastInput` |
+| `locked`, `unlocked`   | Screen lock or unlock with lock recording enabled | Empty                   |
 | `suspended`, `resumed` | System sleep or wake with sleep recording enabled | Empty                   |
 
 The collector emits an initial state, then samples approximately every 500 ms and emits state changes. After a tracked interruption it emits a fresh state once sampling can resume. `secondsSinceLastInput` is expressed in seconds with three decimal places. The threshold is a classification rule. Its event timestamp is the observation time, so exact transition times and interval totals require care in analysis.
