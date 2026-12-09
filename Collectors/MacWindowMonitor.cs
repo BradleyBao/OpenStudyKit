@@ -189,6 +189,22 @@ internal sealed class MacWindowMonitor(WindowCollectionOptions options) : IWindo
         finally { objc_autoreleasePoolPop(pool); }
     }
 
+    internal static (string? Application, string? Title) ReadMouseContext(bool includeApplication, bool includeTitle)
+    {
+        using var system = new OwnedReference(AXUIElementCreateSystemWide());
+        using var application = ReadAttribute(system.Value, "AXFocusedApplication");
+        if (application.Value == 0) return default;
+        AXUIElementSetMessagingTimeout(application.Value, 0.1f);
+        string? name = null;
+        if (includeApplication && AXUIElementGetPid(application.Value, out var pid) == 0)
+            name = ProcessName(pid);
+        if (!includeTitle) return (name, null);
+        using var window = ReadAttribute(application.Value, "AXFocusedWindow");
+        if (window.Value != 0) AXUIElementSetMessagingTimeout(window.Value, 0.1f);
+        using var title = ReadAttribute(window.Value, "AXTitle");
+        return (name, ReadString(title.Value));
+    }
+
     private WindowInfo ReadInfo(nint window, int pid)
     {
         string? title = null;

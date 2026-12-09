@@ -7,7 +7,7 @@ This reference covers collector configuration, defaults, event types, output fie
 | Source            | Studio Playground                   | Research project option | Native API kind |
 | ----------------- | ----------------------------------- | ----------------------- | --------------- |
 | Window Activity   | Windows                             | Yes                     | 2               |
-| Mouse Activity    | Windows                             | Yes                     | 1               |
+| Mouse Activity    | Windows and macOS                   | Yes                     | 1               |
 | Session Activity  | Windows, macOS                      | Yes                     | 4               |
 | Experiment timer  | Windows, macOS, Linux               | Yes                     | —               |
 | Keyboard activity | Windows interactive desktop         | Yes                     | 8               |
@@ -89,7 +89,7 @@ Source ID `mouse-activity`. At least one of `clicks`, `doubleClicks`, `scroll`, 
 - Vertical and horizontal wheel input both produce `scroll`. Every scroll event includes a signed integer `data.wheelDelta` as a string. The output has no separate wheel axis or button field.
 - `x` and `y` are integer screen coordinates in pixels. Pointer movement can be enabled without coordinate output.
 - Application name and title refer to the foreground window associated with the input. Its handle is captured when the input arrives and the context is resolved during processing.
-- The mouse hook uses a bounded queue of 1,024 input records and can discard older records under load.
+- On macOS, allow Input Monitoring for the host application. Foreground context uses Accessibility and is resolved when the event is processed. Double-clicks use the system click count. Coordinates are Quartz display points. The mouse hook uses a bounded queue of 1,024 input records and can discard older records under load.
 
 ### Filter matching
 

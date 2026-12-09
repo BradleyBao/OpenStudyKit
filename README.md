@@ -86,7 +86,7 @@ Studio Playground counts key presses across the current Windows desktop when ena
 | Collector | Windows | MacOS | Plasma x11 | Plasma Wayland |
 | --------- | ------- | ----- | ---------- | -------------- |
 | Window    | O       | O     | X          | X              |
-| Mouse     | O       | X     | X          | X              |
+| Mouse     | O       | O     | X          | X              |
 | Presence  | O       | X     | X          | X              |
 | Session   | O       | O     | X          | X              |
 | Keyboard  | O       | X     | X          | X              |
