@@ -49,9 +49,13 @@
                         <DataTemplate x:DataType="models:ResearchProject">
                             <Button Width="300" MinHeight="154" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="3" Padding="16" Margin="0,0,12,12" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Click="OpenProjectClicked">
                                 <Grid RowDefinitions="Auto,Auto,*,Auto">
-                                    <TextBlock Text="{Binding Name}" Classes="h2" TextWrapping="Wrap" MaxHeight="48"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{Binding Name}" Classes="h2" TextWrapping="Wrap" MaxWidth="210" MaxHeight="48"/>
+                                        <TextBlock Text="Draft" Classes="label" IsVisible="{Binding IsDraft}" VerticalAlignment="Center"/>
+                                    </StackPanel>
                                     <TextBlock Grid.Row="1" Text="{Binding Title}" Classes="muted" TextWrapping="Wrap" MaxHeight="36" Margin="0,4,0,0"/>
-                                    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,14,0,0">
+                                    <TextBlock Grid.Row="2" Text="Resume setup" IsVisible="{Binding IsDraft}" Classes="muted" Margin="0,14,0,0"/>
+                                    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,14,0,0" IsVisible="{Binding !IsDraft}">
                                         <TextBlock Text="{Binding TimingLabel}" Classes="muted"/>
                                         <TextBlock Text="|" Classes="muted"/>
                                         <TextBlock Text="{Binding StorageLabel}" Classes="muted"/>
@@ -384,12 +388,13 @@
                         <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource AccentBrush}" Width="420" TextWrapping="Wrap"/>
                     </StackPanel>
                 </ScrollViewer>
-                <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="0,22,0,0" ColumnSpacing="10">
+                <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*,Auto,Auto" Margin="0,22,0,0" ColumnSpacing="8">
                     <Button Content="Cancel" Classes="secondary" Command="{Binding CancelCreatingCommand}" IsVisible="{Binding IsCancelVisible}"/>
                     <Button Content="Back to projects" Classes="secondary" Command="{Binding ReturnToProjectsCommand}" IsVisible="{Binding IsReturnVisible}"/>
-                    <Button Grid.Column="2" Content="Previous" Classes="secondary" Command="{Binding PreviousCommand}" IsVisible="{Binding IsPreviousVisible}"/>
-                    <Button Grid.Column="3" Content="Next" Classes="primary" Command="{Binding NextCommand}" IsVisible="{Binding IsNextVisible}"/>
-                    <Button Grid.Column="3" Content="Create project" Classes="primary" Command="{Binding CreateProjectCommand}" IsVisible="{Binding IsCreateVisible}"/>
+                    <Button Grid.Column="1" Content="Save as draft" Classes="secondary" Command="{Binding SaveAsDraftCommand}" IsVisible="{Binding IsCancelVisible}"/>
+                    <Button Grid.Column="3" Content="Previous" Classes="secondary" Command="{Binding PreviousCommand}" IsVisible="{Binding IsPreviousVisible}"/>
+                    <Button Grid.Column="4" Content="Next" Classes="primary" Command="{Binding NextCommand}" IsVisible="{Binding IsNextVisible}"/>
+                    <Button Grid.Column="4" Content="Create project" Classes="primary" Command="{Binding CreateProjectCommand}" IsVisible="{Binding IsCreateVisible}"/>
                     <Button Grid.Column="4" Content="Export draft .osk" Classes="primary" Click="ExportDraftPackageClicked" IsVisible="{Binding IsExportVisible}"/>
                 </Grid>
             </Grid>
