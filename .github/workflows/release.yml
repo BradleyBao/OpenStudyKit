@@ -99,7 +99,7 @@ jobs:
           if [[ "$RID" == osx-arm64 ]]; then
             expected_arch=arm64
           fi
-          lipo -verify_arch "$expected_arch" "$binary"
+          lipo "$binary" -verify_arch "$expected_arch"
           ditto -c -k "$package_dir" "artifacts/OpenStudyKit-$COMPONENT-$VERSION-$RID.zip"
       - uses: actions/upload-artifact@v4
         with:
