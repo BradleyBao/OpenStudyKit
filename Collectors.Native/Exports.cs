@@ -13,7 +13,9 @@ internal static unsafe class Exports
     private static long _nextHandle;
 
     [UnmanagedCallersOnly(EntryPoint = "osk_supported_collectors")]
-    public static int SupportedCollectors() => OperatingSystem.IsWindows() ? 15 : 0;
+    public static int SupportedCollectors() => AvailableCollectors;
+
+    private static int AvailableCollectors => CollectorPlatformDetection.Current == CollectorPlatform.Windows ? 15 : 0;
 
     [UnmanagedCallersOnly(EntryPoint = "osk_create")]
     public static int Create(int kind, byte* options, int length, long* handle)
@@ -22,7 +24,7 @@ internal static unsafe class Exports
             return -1;
         *handle = 0;
         if (kind is not (1 or 2 or 4 or 8)) return -1;
-        if (!OperatingSystem.IsWindows()) return -2;
+        if ((AvailableCollectors & kind) == 0) return -2;
 
         try
         {

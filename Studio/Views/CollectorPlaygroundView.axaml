@@ -42,15 +42,15 @@
                                 <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,13">
                                     <Grid ColumnDefinitions="*,130" RowDefinitions="Auto,Auto" ColumnSpacing="12">
                                         <StackPanel Spacing="5">
-                                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" FontWeight="SemiBold"/>
+                                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsSupported}" FontWeight="SemiBold"/>
                                             <TextBlock Text="{Binding Description}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" Margin="25,0,0,0"/>
-                                            <StackPanel IsVisible="{Binding IsIdle}" Spacing="4" Margin="25,4,0,0">
+                                            <StackPanel IsVisible="{Binding IsIdle}" IsEnabled="{Binding IsSupported}" Spacing="4" Margin="25,4,0,0">
                                                 <TextBlock Text="Idle threshold (seconds)" TextWrapping="Wrap"/>
                                                 <NumericUpDown Value="{Binding IdleThresholdSeconds}" IsEnabled="{Binding !IsSelected}" Minimum="1" Maximum="3600" Increment="1" Width="130" HorizontalAlignment="Left"/>
                                                 <CheckBox Content="Lock and unlock" IsChecked="{Binding RecordSessionLock}" IsEnabled="{Binding !IsSelected}"/>
                                                 <CheckBox Content="Sleep and resume" IsChecked="{Binding RecordSystemSleep}" IsEnabled="{Binding !IsSelected}"/>
                                             </StackPanel>
-                                            <StackPanel IsVisible="{Binding IsKeyboard}" Spacing="4" Margin="25,4,0,0">
+                                            <StackPanel IsVisible="{Binding IsKeyboard}" IsEnabled="{Binding IsSupported}" Spacing="4" Margin="25,4,0,0">
                                                 <TextBlock Text="Counting interval (seconds)"/>
                                                 <NumericUpDown Value="{Binding KeyboardIntervalSeconds}" IsEnabled="{Binding !IsSelected}" Minimum="1" Maximum="60" Increment="1" Width="130" HorizontalAlignment="Left"/>
                                                 <CheckBox Content="Include empty intervals" IsChecked="{Binding IncludeEmptyKeyboardIntervals}" IsEnabled="{Binding !IsSelected}"/>
@@ -60,7 +60,7 @@
                                             </StackPanel>
                                         </StackPanel>
                                         <TextBlock Grid.Column="1" Text="{Binding Status}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" IsVisible="{Binding IsConfigurable}" Spacing="7" Margin="25,10,0,0">
+                                        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" IsVisible="{Binding IsConfigurable}" IsEnabled="{Binding IsSupported}" Spacing="7" Margin="25,10,0,0">
                                                 <TextBlock Text="COLLECTION OPTIONS" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource MutedTextBrush}"/>
                                                 <ItemsControl ItemsSource="{Binding Options}">
                                                     <ItemsControl.ItemTemplate>

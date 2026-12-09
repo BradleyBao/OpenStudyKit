@@ -30,12 +30,13 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
             new(new IdleActivityCollector(), OnCollectorChangedAsync),
             new(new KeyboardMetadataCollector(), OnCollectorChangedAsync)
         ];
-        foreach (var collector in Collectors)
-            collector.Instance.EventProduced += OnCollectorEvent;
         foreach (var option in MouseOptions)
             option.PropertyChanged += OnMouseOptionChanged;
         foreach (var option in WindowOptions)
             option.PropertyChanged += OnWindowOptionChanged;
+
+        foreach (var collector in Collectors)
+            collector.Instance.EventProduced += OnCollectorEvent;
     }
 
     public ObservableCollection<PlaygroundCollector> Collectors { get; }
@@ -82,7 +83,7 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
 
     private async Task OnCollectorChangedAsync(PlaygroundCollector collector, bool selected)
     {
-        if (_closed) return;
+        if (_closed || !collector.IsSupported) return;
         await collector.Gate.WaitAsync();
         try
         {
@@ -183,7 +184,7 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
         await collector.Gate.WaitAsync();
         try
         {
-            if (_closed) return;
+            if (_closed || !collector.IsSupported) return;
             var options = BuildWindowOptions();
             await StopRunAsync(collector, "configuration-changed");
             collector.Instance.EventProduced -= OnCollectorEvent;
@@ -221,7 +222,7 @@ public partial class CollectorPlaygroundViewModel : ViewModelBase
         await collector.Gate.WaitAsync();
         try
         {
-            if (_closed) return;
+            if (_closed || !collector.IsSupported) return;
             var options = BuildMouseOptions();
             await StopRunAsync(collector, "configuration-changed");
             collector.Instance.EventProduced -= OnCollectorEvent;
@@ -360,6 +361,15 @@ public partial class PlaygroundCollector : ObservableObject
         _onChanged = onChanged;
         _onFiltersChanged = onFiltersChanged;
         Options = options ?? [];
+        var platform = CollectorPlatformDetection.Current switch
+        {
+            CollectorPlatform.MacOS => "macOS",
+            CollectorPlatform.Unknown => "this platform",
+            var detected => detected.ToString()
+        };
+        IsSupported = instance.Metadata.SupportedPlatforms.Contains(platform, StringComparer.OrdinalIgnoreCase);
+        if (!IsSupported)
+            Status = $"Not Supported on {platform}";
     }
 
     public ICollector Instance => _instance;
@@ -370,6 +380,7 @@ public partial class PlaygroundCollector : ObservableObject
     public string Name => Instance.Metadata.Name;
     public string Description => Instance.Metadata.Description;
     public bool IsSensitive => Instance.Metadata.IsSensitive;
+    public bool IsSupported { get; }
     public bool IsMouse => Instance.Metadata.Id == "mouse-activity";
     public bool IsWindow => Instance.Metadata.Id == "window-activity";
     public bool IsIdle => Instance.Metadata.Id == "idle-activity";
