@@ -11,6 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Collectors\Collectors.csproj" />
     <Folder Include="Models\" />
+    <Compile Include="../Shared/StudySignature.cs" Link="StudySignature.cs" />
     <AvaloniaResource Include="Assets\**" />
   </ItemGroup>
 

@@ -26,6 +26,11 @@
                 <TabItem Header="Overview">
                     <ScrollViewer>
                         <StackPanel Spacing="15" Margin="4,20,8,20" MaxWidth="800" HorizontalAlignment="Left">
+                            <StackPanel Spacing="6" IsVisible="{Binding !Project.UseOpenStudyKitServer}">
+                                <CheckBox x:Name="RequireExportCode" Content="Require a four-digit code on import" IsChecked="True"/>
+                                <Button Content="Download configuration (.osk)" Classes="testAction" Click="DownloadConfiguration"/>
+                                <TextBox x:Name="ExportStatus" IsReadOnly="True" IsVisible="False" TextWrapping="Wrap" Width="420" Height="90"/>
+                            </StackPanel>
                             <StackPanel Spacing="5">
                                 <TextBlock Text="{Binding Project.Title}" Classes="testHeading" TextWrapping="Wrap"/>
                                 <TextBlock Text="{Binding Project.Description}" Classes="testValue" TextWrapping="Wrap"/>

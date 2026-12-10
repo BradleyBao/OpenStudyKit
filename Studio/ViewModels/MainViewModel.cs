@@ -416,6 +416,8 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
+    [ObservableProperty] public partial bool RequireVerificationCode { get; set; } = true;
+
     public void ExportDraftPackage(string path)
     {
         if (CreatedProject is null || CreatedProject.UseOpenStudyKitServer)
@@ -423,9 +425,11 @@ public partial class MainViewModel : ViewModelBase
 
         try
         {
-            DraftPackageExporter.Export(CreatedProject, path);
+            var code = DraftPackageExporter.Export(CreatedProject, path, RequireVerificationCode);
             ErrorMessage = "";
-            StatusMessage = "Draft .osk package exported. It is unsigned and not ready for participant distribution.";
+            StatusMessage = RequireVerificationCode
+                ? $"Signed package exported. Share this four-digit code separately: {code}"
+                : "Signed package exported. Participants can continue without a code.";
         }
         catch (Exception ex)
         {
