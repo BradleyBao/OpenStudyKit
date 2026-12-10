@@ -4,7 +4,7 @@ using System.Threading.Channels;
 
 namespace OpenStudyKit.Collectors;
 
-internal sealed class WindowsKeyboardHook
+internal sealed class WindowsKeyboardHook : IKeyboardHook
 {
     private readonly Channel<string?> _presses = Channel.CreateBounded<string?>(
         new BoundedChannelOptions(1024) { FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true, SingleWriter = true });

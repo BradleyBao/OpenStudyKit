@@ -121,7 +121,7 @@ public partial class TestWorkspaceViewModel : ViewModelBase
             ]));
 
         if (project.CollectKeyboardMetadata)
-            items.Add(new("Keyboard activity", "Key press counts and optional events from the current Windows desktop", "Available in Playground",
+            items.Add(new("Keyboard activity", "Key press counts and optional events from the current Windows or macOS desktop", "Available in Playground",
             [
                 new("Timing", "Counting interval (seconds)", project.KeyboardIntervalSeconds.ToString(), "N/A"),
                 new("Events", "Include empty intervals", project.IncludeEmptyKeyboardIntervals ? "On" : "Off", "Low to medium"),

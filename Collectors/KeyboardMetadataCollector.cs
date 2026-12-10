@@ -12,15 +12,15 @@ public sealed class KeyboardMetadataCollector : CollectorBase
     private readonly TimerCollector _timer;
     private readonly bool _includeEmptyIntervals;
     private int _presses;
-    private WindowsKeyboardHook? _hook;
+    private IKeyboardHook? _hook;
     private Task? _reader;
     public override Task? BackgroundWork => _reader;
 
     public KeyboardMetadataCollector(int intervalSeconds = 5, bool includeEmptyIntervals = false,
         string? selectedKeys = null, bool preciseLogging = false)
         : base(new CollectorMetadata("keyboard-metadata", "Keyboard activity",
-            "Key press counts and optional events from the current Windows desktop", true,
-            ["Windows"], [],
+            "Key press counts and optional events from the current desktop", true,
+            ["Windows", "macOS"], [],
             [new("pressCount", "integer", "Key presses observed in this interval"),
              new("pressCount.<key>", "integer", "Interval count for a selected key"),
              new("key", "string", "Selected key name on a precise event")]))
@@ -56,11 +56,11 @@ public sealed class KeyboardMetadataCollector : CollectorBase
     public override async Task StartAsync(CancellationToken cancellationToken = default)
     {
         if (IsRunning) return;
-        if (!OperatingSystem.IsWindows())
-            throw new PlatformNotSupportedException("Global keyboard activity requires Windows.");
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS())
+            throw new PlatformNotSupportedException("Global keyboard activity requires Windows or macOS.");
         lock (_countsGate) ResetCounts();
         cancellationToken.ThrowIfCancellationRequested();
-        var hook = new WindowsKeyboardHook();
+        IKeyboardHook hook = OperatingSystem.IsMacOS() ? new MacKeyboardHook() : new WindowsKeyboardHook();
         await hook.StartAsync().ConfigureAwait(false);
         try
         {
@@ -76,7 +76,7 @@ public sealed class KeyboardMetadataCollector : CollectorBase
         }
     }
 
-    private async Task ReadPressesAsync(WindowsKeyboardHook hook, CancellationToken cancellationToken)
+    private async Task ReadPressesAsync(IKeyboardHook hook, CancellationToken cancellationToken)
     {
         try
         {

@@ -10,7 +10,7 @@ This reference covers collector configuration, defaults, event types, output fie
 | Mouse Activity    | Windows and macOS                   | Yes                     | 1               |
 | Session Activity  | Windows, macOS                      | Yes                     | 4               |
 | Experiment timer  | Windows, macOS, Linux               | Yes                     | —               |
-| Keyboard activity | Windows interactive desktop         | Yes                     | 8               |
+| Keyboard activity | Windows and macOS                   | Yes                     | 8               |
 | OpenStudyLog      | System events, displayed by default | —                       | —               |
 
 Studio starts with the collectors unchecked in both the project wizard and Playground. The defaults below apply when a collector is enabled and its individual options have been left at their defaults. The native API requires an explicit start after creation. The current native build targets Windows x64.
@@ -134,7 +134,7 @@ Every entry includes `data.collector_id` for the target collector and `data.runt
 
 ## Keyboard activity
 
-Source ID `keyboard-metadata`. Enable the collector in Playground on Windows to count key-down notifications across the current interactive desktop, including repeats delivered by the OS. Each completed interval can emit a `keyboard-activity` event with `data.pressCount` as an integer string. Partial intervals are discarded on stop.
+Source ID `keyboard-metadata`. Enable the collector in Playground on Windows or macOS to count key-down notifications across the current interactive desktop, including repeats delivered by the OS. Each completed interval can emit a `keyboard-activity` event with `data.pressCount` as an integer string. Partial intervals are discarded on stop.
 
 | Option                  | Default   | Privacy risk  | Behavior                                                                                                                                                                        |
 | ----------------------- | --------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
