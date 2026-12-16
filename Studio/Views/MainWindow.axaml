@@ -376,13 +376,13 @@
                         </StackPanel>
 
                         <StackPanel IsVisible="{Binding IsFinishStep}" Spacing="14" Width="420">
-                            <TextBlock Text="Ready to create" Classes="h2" IsVisible="{Binding IsCreateVisible}"/>
-                            <TextBlock Text="Create this project to save its configuration." TextWrapping="Wrap" IsVisible="{Binding IsCreateVisible}"/>
+                            <TextBlock Text="Ready to save" Classes="h2" IsVisible="{Binding IsCreateVisible}"/>
+                            <TextBlock Text="Save the project configuration." TextWrapping="Wrap" IsVisible="{Binding IsCreateVisible}"/>
                             <TextBlock Text="Project saved" Classes="h2" IsVisible="{Binding IsProjectCreated}"/>
                             <CheckBox Content="Require a four-digit code on import" IsChecked="{Binding RequireVerificationCode}" IsVisible="{Binding IsExportVisible}"/>
                             <TextBlock Text="Export a signed .osk package for offline use." TextWrapping="Wrap" IsVisible="{Binding IsExportVisible}"/>
                             <TextBlock Text="Server sharing and remote monitoring are planned but not yet implemented." TextWrapping="Wrap" IsVisible="{Binding UseOpenStudyKitServer}"/>
-                            <TextBlock Text="Ethics review and participant execution still need to be completed before running the experiment." Classes="muted" TextWrapping="Wrap"/>
+                            <TextBlock Text="Complete your study's ethics review before distributing it to participants." Classes="muted" TextWrapping="Wrap"/>
                         </StackPanel>
 
                         <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource ErrorBrush}" Width="420" TextWrapping="Wrap"/>
@@ -391,12 +391,12 @@
                 </ScrollViewer>
                 <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*,Auto,Auto" Margin="0,22,0,0" ColumnSpacing="8">
                     <Button Content="Cancel" Classes="secondary" Command="{Binding CancelCreatingCommand}" IsVisible="{Binding IsCancelVisible}"/>
-                    <Button Content="Back to projects" Classes="secondary" Command="{Binding ReturnToProjectsCommand}" IsVisible="{Binding IsReturnVisible}"/>
-                    <Button Grid.Column="1" Content="Save as draft" Classes="secondary" Command="{Binding SaveAsDraftCommand}" IsVisible="{Binding IsCancelVisible}"/>
+                    <Button Content="{Binding ReturnLabel}" Classes="secondary" Command="{Binding ReturnToProjectsCommand}" IsVisible="{Binding IsReturnVisible}"/>
+                    <Button Grid.Column="1" Content="Save as draft" Classes="secondary" Command="{Binding SaveAsDraftCommand}" IsVisible="{Binding CanSaveAsDraft}"/>
                     <Button Grid.Column="3" Content="Previous" Classes="secondary" Command="{Binding PreviousCommand}" IsVisible="{Binding IsPreviousVisible}"/>
                     <Button Grid.Column="4" Content="Next" Classes="primary" Command="{Binding NextCommand}" IsVisible="{Binding IsNextVisible}"/>
-                    <Button Grid.Column="4" Content="Create project" Classes="primary" Command="{Binding CreateProjectCommand}" IsVisible="{Binding IsCreateVisible}"/>
-                    <Button Grid.Column="4" Content="Export signed .osk" Classes="primary" Click="ExportDraftPackageClicked" IsVisible="{Binding IsExportVisible}"/>
+                    <Button Grid.Column="4" Content="{Binding SaveProjectLabel}" Classes="primary" Command="{Binding CreateProjectCommand}" IsVisible="{Binding IsCreateVisible}"/>
+                    <Button Grid.Column="4" Content="{Binding ExportPackageLabel}" Classes="primary" Click="ExportDraftPackageClicked" IsVisible="{Binding IsExportVisible}"/>
                 </Grid>
             </Grid>
         </Grid>

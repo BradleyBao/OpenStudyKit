@@ -1,0 +1,35 @@
+Mouse activity agreement
+
+Scope and purpose
+This collector measures how you use the mouse or pointing device during a study session. It can observe input in other applications while it is running. See the research agreement for how this study uses the records.
+
+What this study will collect
+Every recorded event includes an observation timestamp. The choices below apply to events that the device can observe and that are not excluded by a filter.
+
+{{?Clicks}}• Mouse click events will be collected.
+{{!Clicks}}• Mouse click events will not be collected as separate click records.
+{{?DoubleClicks}}• Double-click events will be collected.
+{{!DoubleClicks}}• Double-click events will not be collected as separate double-click records.
+{{?Scroll}}• Scroll events will be collected, including a signed value describing the wheel movement.
+{{!Scroll}}• Scroll events will not be collected.
+{{?Movement}}• Pointer movement events will be collected.
+{{!Movement}}• Pointer movement events will not be collected.
+{{?Coordinates}}• The pointer's horizontal and vertical screen position will be included in recorded events.
+{{!Coordinates}}• Pointer coordinates will not be included in recorded events.
+{{?ApplicationName}}• The foreground application name will be included when available.
+{{!ApplicationName}}• Foreground application names will not be included.
+{{?WindowTitle}}• The foreground window title will be included when available.
+{{!WindowTitle}}• Foreground window titles will not be included.
+
+Study filters
+Ignored applications: {{IgnoredApplicationNames}}
+Ignored window-title text: {{IgnoredWindowTitleContains}}
+
+Privacy implications and limits
+Event timing can reveal patterns such as repeated actions.
+{{?Coordinates}} Screen coordinates can reveal where you interacted.
+{{?WindowTitle}} Window titles can contain document names or personal information.
+This collector does not take screenshots, read the contents of windows, or capture keyboard input. Application and title filters can inspect foreground information to decide whether to drop an event even when that information is turned off in the output. If the operating system cannot provide the information, the filter cannot match it.
+
+Device permissions and your choice
+On macOS, mouse monitoring can require Input Monitoring. Access to foreground window information can also require Accessibility. This agreement does not change either operating system setting. Agree only if you are comfortable with the collection described here. You can decline and leave this setup before saving consent. For questions about who can access the data or how to withdraw after enrolling, contact the researcher listed in the study summary.

@@ -16,7 +16,10 @@
                 <TextBlock Text="{Binding Project.Name}" Classes="testHeading"/>
                 <TextBlock Text="Research project" Foreground="{DynamicResource MutedTextBrush}"/>
             </StackPanel>
-            <Button Grid.Column="1" Content="Back to projects" Classes="testAction" Command="{Binding BackCommand}" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button x:Name="EditProjectButton" Content="Edit project" Classes="testAction" Command="{Binding EditProjectCommand}"/>
+                <Button Content="Back to projects" Classes="testAction" Command="{Binding BackCommand}"/>
+            </StackPanel>
         </Grid>
 
         <Border Grid.Row="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"/>
@@ -27,9 +30,20 @@
                     <ScrollViewer>
                         <StackPanel Spacing="15" Margin="4,20,8,20" MaxWidth="800" HorizontalAlignment="Left">
                             <StackPanel Spacing="6" IsVisible="{Binding !Project.UseOpenStudyKitServer}">
-                                <CheckBox x:Name="RequireExportCode" Content="Require a four-digit code on import" IsChecked="True"/>
+                                <TextBlock Text="LATEST PACKAGE EXPORT" Classes="testLabel"/>
+                                <TextBlock Text="{Binding LatestPackageDescription}" Classes="testValue" TextWrapping="Wrap"/>
+                                <TextBlock Text="The specification has changed. Export a new signed .osk package and distribute its matching verification code, if required."
+                                           IsVisible="{Binding NeedsPackageRegeneration}" Classes="testValue" TextWrapping="Wrap"/>
+                                <StackPanel Spacing="3" IsVisible="{Binding HasLatestVerificationCode}">
+                                    <TextBlock Text="Four-digit verification code" Classes="testLabel"/>
+                                    <SelectableTextBlock Text="{Binding LatestVerificationCode}" FontSize="22" FontWeight="SemiBold"
+                                                         Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                    <TextBlock Text="Share this code separately from the package." Classes="testValue" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <CheckBox Content="Require a four-digit code on import" IsChecked="{Binding RequireExportCode}"/>
                                 <Button Content="Download configuration (.osk)" Classes="testAction" Click="DownloadConfiguration"/>
-                                <TextBox x:Name="ExportStatus" IsReadOnly="True" IsVisible="False" TextWrapping="Wrap" Width="420" Height="90"/>
+                                <TextBlock Text="{Binding PackageExportStatus}" IsVisible="{Binding HasPackageExportStatus}"
+                                           Classes="testValue" TextWrapping="Wrap"/>
                             </StackPanel>
                             <StackPanel Spacing="5">
                                 <TextBlock Text="{Binding Project.Title}" Classes="testHeading" TextWrapping="Wrap"/>

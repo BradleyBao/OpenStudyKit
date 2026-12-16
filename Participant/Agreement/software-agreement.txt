@@ -1,0 +1,19 @@
+OpenStudyKit Participant software agreement
+
+Using the app
+OpenStudyKit Participant opens research study packages and lets you review their agreements. You can decline this software agreement and quit. Agreeing to use the software does not enroll you in a study or authorize collection.
+
+System requirements
+Participant requires Windows or macOS. A framework-dependent build also requires the .NET 10 runtime. Participant needs access to its local application data directory for agreement records, consent receipts and local study data. Using Participant requires agreeing to both background operation and launch at sign-in for your operating system account.
+
+Running after you close the window
+Closing the window hides it and leaves Participant running. A study you already agreed to can collect in the background within its agreed duration or schedule. Its icon remains in the Windows notification area or macOS menu bar. Use Stop study to end collection or Quit Participant to stop the app and any active or scheduled study. Participant does not restart immediately after quitting or after a crash.
+
+Starting at sign-in
+When you accept this agreement, Participant registers to open the next time you sign in. This does not grant administrator access or start or resume a study. Your operating system can block startup entries. To stop using Participant and remove its startup entry, withdraw this agreement from Software settings. Doing so quits the app. It does not delete existing study data or consent receipts.
+
+Local files and network access
+Participant stores your agreement, completed study consent receipts and local study files in your account's local application data. You choose which signed study package to open and where to save a study agreement PDF. The software agreement is available offline. A study can point you to an external research agreement. Read the study's own terms for its data destination, who has access and how long records are kept.
+
+Device permissions and studies
+Opening Participant, letting it run in the background, or starting it at sign-in does not approve any collector. Participant shows separate agreements based on what a researcher selected. Some collectors may also need operating system permissions, such as macOS Input Monitoring or Accessibility. An agreement in Participant does not grant those permissions. You can manage them in the operating system's settings.

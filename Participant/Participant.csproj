@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <ApplicationIcon>Assets/openstudykit-participant.ico</ApplicationIcon>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -8,7 +9,11 @@
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" Version="12.1.6" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <ProjectReference Include="../Collectors/Collectors.csproj" />
     <Compile Include="../Shared/StudySignature.cs" Link="StudySignature.cs" />
-    <AvaloniaResource Include="../Studio/Assets/openstudykit-studio.ico" Link="Assets/study.ico" />
+    <AvaloniaResource Include="Assets/*.ico;Assets/*.png" />
+    <AvaloniaResource Include="Consent/*.txt" />
+    <EmbeddedResource Include="Agreement/software-agreement.txt" LogicalName="Participant.SoftwareAgreement" />
   </ItemGroup>
 </Project>

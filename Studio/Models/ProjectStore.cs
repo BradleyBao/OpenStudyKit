@@ -25,6 +25,43 @@ public sealed class ProjectStore
         File.Move(temporaryPath, _path, true);
     }
 
+    public PackageExportInfo? LoadLatestPackageExport(Guid projectId)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<PackageExportInfo>(File.ReadAllText(PackageExportPath(projectId)));
+        }
+        catch (FileNotFoundException) { return null; }
+        catch (DirectoryNotFoundException) { return null; }
+    }
+
+    public (PackageExportInfo Export, string Warning) ExportPackage(ResearchProject project, string path, bool requireCode)
+    {
+        var code = DraftPackageExporter.Export(project, path, requireCode);
+        var export = new PackageExportInfo(Path.GetFileName(path), DateTimeOffset.UtcNow, requireCode ? code : null,
+            project.SpecificationRevision);
+        var recordPath = PackageExportPath(project.Id);
+        var pending = $"{recordPath}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(recordPath)!);
+            try
+            {
+                File.WriteAllText(pending, JsonSerializer.Serialize(export));
+                File.Move(pending, recordPath, overwrite: true);
+            }
+            finally { File.Delete(pending); }
+            return (export, "");
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return (export, $" Studio could not remember this export: {error.Message}");
+        }
+    }
+
+    private string PackageExportPath(Guid projectId) =>
+        Path.Combine(Path.GetDirectoryName(_path)!, "package-exports", $"{projectId:N}.json");
+
     public string ImportConsentPdf(string sourcePath, Guid projectId, bool isDraft = false)
     {
         if (!File.Exists(sourcePath) || !string.Equals(Path.GetExtension(sourcePath), ".pdf", StringComparison.OrdinalIgnoreCase))
@@ -54,3 +91,6 @@ public sealed class ProjectStore
             File.Delete(expected);
     }
 }
+
+public sealed record PackageExportInfo(string FileName, DateTimeOffset ExportedAtUtc, string? VerificationCode,
+    Guid? SpecificationRevision = null);

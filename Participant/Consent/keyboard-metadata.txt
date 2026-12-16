@@ -1,0 +1,22 @@
+Keyboard activity agreement
+
+Scope and purpose
+This collector measures how often keys are pressed during a study session. On Windows and macOS, it can observe key presses in other applications in the current desktop session while it is running. See the research agreement for how this study uses the records.
+
+What this study will collect
+Key presses are counted in intervals of {{KeyboardIntervalSeconds}} seconds. Each reported interval includes an observation timestamp and a total key press count. A held key can count more than once if the operating system repeats it.
+
+{{?IncludeEmptyKeyboardIntervals}}• Intervals with no presses will be recorded with a count of zero.
+{{!IncludeEmptyKeyboardIntervals}}• Intervals with no presses will not be recorded.
+{{?HasSelectedKeys}}• These keys will also be counted by name: {{KeyboardSelectedKeys}}.
+{{!HasSelectedKeys}}• No keys will be counted by name.
+{{?KeyboardPreciseLogging}}• Individual key press timestamps will be recorded.
+{{!KeyboardPreciseLogging}}• Individual key press timestamps will not be recorded.
+{{?KeyboardPreciseLogging}} Only keys selected for counting by name can be named in individual press records. Other presses still contribute an individual timestamp.
+
+Privacy implications and limits
+Counts and timestamps can reveal when and how quickly you type, including while entering sensitive information. The collector does not store the characters you type, clipboard contents, passwords as text, or typed messages. Presses used to enter text still contribute to counts.
+{{?KeyboardPreciseLogging}} Individual timestamps can reveal pauses and sequences even for presses whose keys are not named.
+
+Device permissions and your choice
+On macOS, keyboard metadata can require Input Monitoring. Protected input may be unavailable. This agreement does not grant operating system permissions. Agree only if you are comfortable with the settings shown for this study. You can decline and leave this setup before saving consent. For questions about who can access the data or how to withdraw after enrolling, contact the researcher listed in the study summary.

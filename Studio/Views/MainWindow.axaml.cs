@@ -72,9 +72,10 @@ public partial class MainWindow : Window
 
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Export draft OpenStudyKit package",
-            SuggestedFileName = $"{project.Name}.osk",
+            Title = viewModel.ExportPackageLabel,
+            SuggestedFileName = $"{string.Join("_", project.Name.Split(Path.GetInvalidFileNameChars()))}.osk",
             DefaultExtension = "osk",
+            ShowOverwritePrompt = true,
             FileTypeChoices = [new FilePickerFileType("OpenStudyKit package") { Patterns = ["*.osk"] }]
         });
 

@@ -111,6 +111,8 @@ The exact package format and cryptographic implementation remain to be designed.
 
 One of the important features is an integrated Consent and Permission Management system.
 
+Participant first shows its [software agreement](../Participant/Agreement/software-agreement.txt). On Windows and macOS, accepting background operation and launch at sign-in is required to use Participant. Sign-in uses the current user's Windows startup registry entry or macOS LaunchAgent. An updated agreement requires renewed acceptance. Withdrawing the agreement in **Software settings** removes the entry and quits Participant.
+
 Two concepts must be distinguished:
 
 ### Research Consent
@@ -145,6 +147,10 @@ The application should:
 - Support optional Collectors where the research design allows.
 - Prevent unauthorized data collection.
 - Record the consent document version and consent history.
+
+Participant bundles four collector agreement templates under [`Participant/Consent`](../Participant/Consent). To update one, edit its `.txt` file (title on the first line, agreement below), then rebuild and republish Participant. The app uses the signed study settings to render only the agreements for enabled collectors. A line starting with `{{?DoubleClicks}}` appears when that option is on; `{{!DoubleClicks}}` appears when it is off. A value token such as `{{IdleThresholdSeconds}}` inserts the configured value. The experiment timer is disclosed in the study summary when enabled. The local receipt records the template hash, rendered agreement hash, and acceptance time once the participant accepts the separate research agreement.
+
+After final research consent is saved, Participant starts the enabled collectors for the signed duration or waits for the next weekly session in local time. Collectors run only during scheduled windows; **Stop study** ends the current enrollment and prevents later windows from starting. Quitting also stops the study. Sign-in launches the app without starting or restoring a study. Participant saves CSV or SQLite files under its local application data, grouped by study ID and consent receipt session ID. Both formats use `collectorId`, `eventType`, `timestamp`, and JSON `data` fields. Studies that require remote storage cannot start because no upload protocol is implemented.
 
 ### Consent Snapshot
 
