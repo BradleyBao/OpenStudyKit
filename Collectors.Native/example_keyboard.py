@@ -6,4 +6,4 @@ if __name__ == "__main__":
         "includeEmptyIntervals": False,
         "selectedKeys": ["Alt", "Enter"],
         "preciseLogging": False,
-    }, "Press keys on the current Windows desktop to see interval counts.")
+    }, "Press keys on the current desktop to see interval counts.")

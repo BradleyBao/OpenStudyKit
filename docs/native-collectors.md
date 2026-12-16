@@ -101,7 +101,7 @@ Enable at least one Mouse event type (`clicks`, `doubleClicks`, `scroll`,
 matching rules, and field availability.
 
 Keyboard Activity uses kind `8`, also the availability bit for this collector.
-The Windows availability mask is `15`. Its JSON options are:
+The Windows and macOS availability mask is `15`. Its JSON options are:
 
 | Key                     | Type             | Default | Behavior                                                        |
 | ----------------------- | ---------------- | ------- | --------------------------------------------------------------- |
@@ -110,10 +110,10 @@ The Windows availability mask is `15`. Its JSON options are:
 | `selectedKeys`          | Array of strings | Empty   | Adds separate counts for supported key names.                   |
 | `preciseLogging`        | Boolean          | false   | Emit an event per press. Only selected keys include a key name. |
 
-The collector observes the current interactive Windows desktop after start.
+The collector observes the current interactive desktop on Windows and macOS after start.
+On macOS, grant Input Monitoring to the application hosting the collector.
 See the [supported key names](collector-reference.md#keyboard-activity).
 
-Future macOS and Linux builds
-require their own native binaries and platform collector implementations.
+Use the native library that matches the host process's platform and architecture. Linux is not currently supported.
 
 On macOS, Mouse Activity is available as kind 1. Allow Input Monitoring for the host application and Accessibility if you use foreground application or title fields or filters.

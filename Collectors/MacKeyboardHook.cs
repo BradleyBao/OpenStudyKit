@@ -27,6 +27,7 @@ internal sealed class MacKeyboardHook : IKeyboardHook
 
     private void OnInput(uint type, nint input)
     {
+        if (type is not (KeyDown or FlagsChanged)) return;
         var code = MacInputEventTap.CGEventGetIntegerValueField(input, KeyboardKeycode);
         // Modifier events are sent on both press and release. Use the side-specific flag.
         if (type == FlagsChanged && code != 57 && (MacInputEventTap.CGEventGetFlags(input) & ModifierMask(code)) == 0)

@@ -25,10 +25,10 @@ internal sealed class MacInputEventTap(Action<uint, nint> publish) : IDisposable
         {
             tap = CGEventTapCreate(1, 0, 1, mask, callback, 0);
             if (tap == 0)
-                throw new InvalidOperationException("Could not start macOS input monitoring. Check Input Monitoring and Accessibility permissions for the host application.");
+                throw new InvalidOperationException("Could not start macOS input monitoring. Check Input Monitoring permissions for the host application.");
             source = CFMachPortCreateRunLoopSource(0, tap, 0);
             mode = CFStringCreateWithCString(0, "kCFRunLoopDefaultMode", 0x08000100);
-            if (source == 0 || mode == 0) throw new InvalidOperationException("Could not initialize the mouse event run loop.");
+            if (source == 0 || mode == 0) throw new InvalidOperationException("Could not initialize the macOS input event run loop.");
             CFRunLoopAddSource(CFRunLoopGetCurrent(), source, mode);
             CGEventTapEnable(tap, true);
             _ready.SetResult();

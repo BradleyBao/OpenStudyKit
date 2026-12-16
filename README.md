@@ -90,7 +90,7 @@ Studio Playground and Participant can count key presses in the current desktop s
 | Session Activity  | O       | O     | X          | X              |
 | Keyboard Activity | O       | O     | X          | X              |
 
-This table describes collector support in Studio and Participant. Session Activity includes active and idle detection, previously listed as **Presence**. See the [Collector Reference](docs/collector-reference.md#availability-and-defaults) for native API support; the native library currently exposes Keyboard Activity only on Windows.
+This table describes collector support in Studio and Participant. Session Activity includes active and idle detection, previously listed as **Presence**. The native library also exposes Keyboard Activity on Windows and macOS. See the [Collector Reference](docs/collector-reference.md#availability-and-defaults) for details.
 
 - X: Either not supported or not implemented yet.
 - P: Partially implemented.

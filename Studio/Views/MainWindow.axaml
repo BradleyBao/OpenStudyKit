@@ -255,7 +255,7 @@
                             </StackPanel>
                             <CheckBox IsChecked="{Binding CollectKeyboardMetadata}" Content="Keyboard activity"/>
                             <StackPanel IsVisible="{Binding CollectKeyboardMetadata}" Spacing="6" Margin="24,0,0,8">
-                                <TextBlock Text="Counts key presses across the current Windows desktop when enabled." Classes="muted" TextWrapping="Wrap"/>
+                                <TextBlock Text="Counts key presses across the current Windows or macOS desktop when enabled." Classes="muted" TextWrapping="Wrap"/>
                                 <TextBlock Text="Counting interval (seconds)" Classes="label"/>
                                 <NumericUpDown Value="{Binding KeyboardIntervalSeconds}" Minimum="1" Maximum="60" Increment="1" Width="150" HorizontalAlignment="Left"/>
                                 <CheckBox Content="Include empty intervals" IsChecked="{Binding IncludeEmptyKeyboardIntervals}"/>
