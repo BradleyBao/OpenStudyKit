@@ -21,8 +21,7 @@ internal sealed class StudyEnrollmentStore(string directory)
     public void Save(SignedStudy package, StudyReceipt receipt)
     {
         Directory.CreateDirectory(directory);
-        WriteAtomically(ReceiptPath(receipt.SessionId), path =>
-            File.WriteAllText(path, JsonSerializer.Serialize(receipt)));
+        SaveReceipt(receipt);
         if (receipt.ResumeAtSignIn)
         {
             WriteAtomically(EnrollmentPath, path =>
@@ -36,6 +35,10 @@ internal sealed class StudyEnrollmentStore(string directory)
         else
             Clear();
     }
+
+    public void SaveReceipt(StudyReceipt receipt) =>
+        WriteAtomically(ReceiptPath(receipt.SessionId), path =>
+            File.WriteAllText(path, JsonSerializer.Serialize(receipt)), overwrite: true);
 
     public (SignedStudy Package, StudyReceipt Receipt)? Load()
     {
@@ -82,4 +85,5 @@ internal sealed class StudyEnrollmentStore(string directory)
 
 internal sealed record StudyReceipt(Guid StudyId, Guid SessionId, string PackageDigest, string SignerFingerprint,
     DateTimeOffset AcceptedAtUtc, bool PermissionsAcknowledged, bool ConsentAccepted, string SoftwareAgreementVersion,
-    IReadOnlyList<CollectorConsentAcceptance> CollectorAgreements, bool ResumeAtSignIn, string? PackageFingerprint = null);
+    IReadOnlyList<CollectorConsentAcceptance> CollectorAgreements, bool ResumeAtSignIn, string? PackageFingerprint = null,
+    string? PauseReason = null);

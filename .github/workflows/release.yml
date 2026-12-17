@@ -95,8 +95,10 @@ jobs:
           package_dir=artifacts/release/package
           mkdir -p "$package_dir"
           if [[ -n "$DESKTOP_PROJECT" ]]; then
-            dotnet publish "$DESKTOP_PROJECT/$DESKTOP_PROJECT.csproj" -c Release -r "$RID" --self-contained -o "$package_dir" "-p:Version=$VERSION"
-            binary="$package_dir/$DESKTOP_PROJECT"
+            publish_dir=artifacts/release/publish
+            dotnet publish "$DESKTOP_PROJECT/$DESKTOP_PROJECT.csproj" -c Release -r "$RID" --self-contained -o "$publish_dir" "-p:Version=$VERSION"
+            bash scripts/bundle-macos-app.sh "$DESKTOP_PROJECT" "$VERSION" "$publish_dir" "$package_dir"
+            binary="$package_dir/$DESKTOP_PROJECT.app/Contents/MacOS/$DESKTOP_PROJECT"
             test -x "$binary"
           else
             dotnet publish Collectors.Native/Collectors.Native.csproj -c Release -r "$RID" -o "artifacts/native/$RID"
