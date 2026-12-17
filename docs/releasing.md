@@ -2,11 +2,11 @@
 
 Once the workflow is on the default branch, open **Actions → Build release draft → Run workflow**. Select the source branch and fill in:
 
-| Input        | Example                       |
-| ------------ | ----------------------------- |
+| Input        | Example                                  |
+| ------------ | ---------------------------------------- |
 | Component    | `studio`, `participant`, or `collectors` |
-| Version      | `0.1.0-alpha.1`               |
-| Release name | `OpenStudyKit Studio Alpha 1` |
+| Version      | `0.1.0-alpha.1`                          |
+| Release name | `OpenStudyKit Studio Alpha 1`            |
 
 Click **Run workflow**. After it succeeds, open **Releases**, review the draft and its three ZIPs for Windows x64, Intel Mac, and Apple silicon Mac, then publish it. Each component has its own tag, such as `participant/v0.1.0-alpha.1`. Versions with a suffix such as `-alpha.1` are marked as prereleases.
 
