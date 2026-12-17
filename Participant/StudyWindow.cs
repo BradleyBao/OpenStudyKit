@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using System.Security.Cryptography;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
@@ -9,7 +8,6 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
-using OpenStudyKit;
 
 namespace Participant;
 
@@ -17,11 +15,12 @@ internal sealed class StudyWindow : Window
 {
     private readonly StackPanel _panel = new() { Margin = new Thickness(24), Spacing = 12 };
     private readonly ScrollViewer _scroll = new();
-    private readonly string _local = ParticipantPreferences.LocalDirectory;
+    private readonly StudyEnrollmentStore _enrollments;
     private readonly ParticipantPreferences _preferences;
     private readonly Action _updateBackground;
     private readonly Action _quit;
     private StudyCollection? _collection;
+    private bool _endRequested;
 
     public bool HasActiveStudy => _collection is not null;
     public bool IsRecording { get; private set; }
@@ -30,6 +29,7 @@ internal sealed class StudyWindow : Window
     public StudyWindow(ParticipantPreferences preferences, Action updateBackground, Action quit)
     {
         _preferences = preferences;
+        _enrollments = new StudyEnrollmentStore(preferences.DirectoryPath);
         _updateBackground = updateBackground;
         _quit = quit;
         Title = "OpenStudyKit Participant";
@@ -56,7 +56,7 @@ internal sealed class StudyWindow : Window
         _scroll.Content = _panel;
         Content = new DockPanel { Children = { header, _scroll } };
         if (_preferences.HasAccepted)
-            ImportPage();
+            RestoreStudyOrImport();
         else
             SoftwareSettingsPage();
     }
@@ -95,6 +95,7 @@ internal sealed class StudyWindow : Window
             {
                 try
                 {
+                    _enrollments.Clear();
                     _preferences.Withdraw();
                     _quit();
                 }
@@ -117,7 +118,7 @@ internal sealed class StudyWindow : Window
             {
                 _preferences.Accept();
                 _updateBackground();
-                ImportPage();
+                RestoreStudyOrImport();
             }
             catch (Exception error) { status.Text = $"Could not apply software settings: {error.Message}"; }
         });
@@ -133,13 +134,34 @@ internal sealed class StudyWindow : Window
         return checkBox;
     }
 
-    private void ImportPage()
+    private void RestoreStudyOrImport()
+    {
+        try
+        {
+            if (_preferences.HasAccepted && _enrollments.Load() is { } saved)
+            {
+                var plan = StudyCollectionPlan.FromStudy(saved.Package.Study);
+                CollectionPage(saved.Package, plan, saved.Receipt, resumed: true);
+                return;
+            }
+        }
+        catch (Exception error)
+        {
+            ImportPage($"Could not resume the active study: {error.Message}");
+            return;
+        }
+        ImportPage();
+    }
+
+    private void ImportPage() => ImportPage("");
+
+    private void ImportPage(string message)
     {
         StartPage();
         Label("Open a signed research package");
         var choose = new Button { Content = "Choose .osk file" };
         _panel.Children.Add(choose);
-        var status = new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+        var status = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap };
         _panel.Children.Add(status);
         var settings = Button("Software settings", SoftwareSettingsPage);
         choose.Click += async (_, _) =>
@@ -155,28 +177,12 @@ internal sealed class StudyWindow : Window
                 if (files.Count == 0) return;
                 using var source = await files[0].OpenReadAsync();
                 using var zip = new ZipArchive(source, ZipArchiveMode.Read);
-                if (zip.Entries.Count > 8 || zip.Entries.Select(e => e.FullName).Distinct(StringComparer.Ordinal).Count() != zip.Entries.Count)
-                    throw new InvalidDataException("Unexpected package entries.");
-                var config = StudySignature.Read(zip, "experiment.json", 1024 * 1024);
-                var pdf = StudySignature.Read(zip, "consent/document.pdf", 20 * 1024 * 1024, true);
-                var key = StudySignature.Read(zip, "signing-key.bin", 512);
-                var signature = StudySignature.Read(zip, "signature.sig", 256);
-                using var signer = ECDsa.Create();
-                signer.ImportSubjectPublicKeyInfo(key, out var consumed);
-                var digest = StudySignature.Digest(config, pdf);
-                if (consumed != key.Length || signer.KeySize != 256 || !signer.VerifyHash(digest, signature))
-                    throw new CryptographicException("Invalid study signature.");
-                using var document = JsonDocument.Parse(config);
-                var study = document.RootElement.Clone();
-                if (!study.TryGetProperty("Id", out var id) || !id.TryGetGuid(out _))
-                    throw new InvalidDataException("Missing study ID.");
-                var agreements = CollectorConsent.ForStudy(study);
-                var plan = StudyCollectionPlan.FromStudy(study);
-                var packageDigest = Convert.ToHexString(digest);
-                var fingerprint = Convert.ToHexString(SHA256.HashData(key));
-                void ShowStudy() => StudySummaryPage(study, pdf, packageDigest, fingerprint, agreements, plan);
-                if (!study.TryGetProperty("RequireVerificationCode", out var required) || required.ValueKind != JsonValueKind.False)
-                    CodePage(StudySignature.Code(signature), ShowStudy);
+                var package = SignedStudy.Read(zip);
+                var agreements = CollectorConsent.ForStudy(package.Study);
+                var plan = StudyCollectionPlan.FromStudy(package.Study);
+                void ShowStudy() => StudySummaryPage(package, agreements, plan);
+                if (package.RequiresVerificationCode)
+                    CodePage(package.VerificationCode, ShowStudy);
                 else
                     ShowStudy();
             }
@@ -204,9 +210,10 @@ internal sealed class StudyWindow : Window
     private static string Field(JsonElement study, string name) =>
         study.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
 
-    private void StudySummaryPage(JsonElement study, byte[] pdf, string digest, string signer,
+    private void StudySummaryPage(SignedStudy package,
         IReadOnlyList<CollectorConsent> agreements, StudyCollectionPlan plan)
     {
+        var study = package.Study;
         StartPage();
         Heading(Field(study, "Title"));
         Label(Field(study, "Description"));
@@ -227,7 +234,7 @@ internal sealed class StudyWindow : Window
 
         var destination = plan.Destination switch
         {
-            "Csv" => "Local CSV files",
+            "Csv" => "Local CSV file for this signed study package",
             "Sqlite" => "Local SQLite database",
             "Remote" => "Remote database via the study's configured API",
             _ => "See the research agreement or contact the researcher."
@@ -245,7 +252,7 @@ internal sealed class StudyWindow : Window
         Label($"Data retention: {(string.IsNullOrWhiteSpace(retention) ? "See the research agreement or contact the researcher." : retention)}");
 
         var accepted = new List<CollectorConsentAcceptance>();
-        void ShowResearchAgreement() => ConsentPage(study, pdf, digest, signer, accepted, plan);
+        void ShowResearchAgreement() => ConsentPage(package, accepted, plan);
         if (agreements.Count > 0)
             Button("Review collector agreements", () => CollectorConsentPage(agreements, accepted, ShowResearchAgreement));
         else
@@ -276,16 +283,17 @@ internal sealed class StudyWindow : Window
         Button("Decline", ImportPage);
     }
 
-    private void ConsentPage(JsonElement study, byte[] pdf, string digest, string signer,
-        IReadOnlyList<CollectorConsentAcceptance> accepted, StudyCollectionPlan plan)
+    private void ConsentPage(SignedStudy package, IReadOnlyList<CollectorConsentAcceptance> accepted, StudyCollectionPlan plan)
     {
+        var study = package.Study;
+        var pdf = package.Pdf;
         StartPage();
         Heading("Research agreement");
         var mode = Field(study, "ConsentMode");
         var text = Field(study, mode == "Url" ? "ConsentUrl" : "ConsentText");
         var available = mode == "Text" && !string.IsNullOrWhiteSpace(text);
         if (plan.Collectors.Count > 0)
-            Label("Accepting this agreement starts the study. Data is recorded only within the collection times shown in the study summary.");
+            Label("Accepting starts the study and allows it to resume automatically when you reopen Participant or sign in again. Collection stays within the original duration or weekly schedule. Use Stop study to end participation and prevent automatic resumption.");
         _panel.Children.Add(new SelectableTextBlock
         {
             Text = mode == "Pdf" ? "Save the signed consent PDF and read it before agreeing." : text,
@@ -339,24 +347,11 @@ internal sealed class StudyWindow : Window
             {
                 if (!_preferences.HasAccepted)
                     throw new InvalidOperationException("Accept the software agreement before starting a study.");
-                Directory.CreateDirectory(_local);
-                var sessionId = Guid.NewGuid();
-                var studyId = study.GetProperty("Id").GetGuid();
-                var receipt = new
-                {
-                    StudyId = studyId, SessionId = sessionId, PackageDigest = digest, SignerFingerprint = signer,
-                    AcceptedAtUtc = DateTimeOffset.UtcNow, PermissionsAcknowledged = true, ConsentAccepted = true,
-                    SoftwareAgreementVersion = _preferences.AgreementVersion, CollectorAgreements = accepted
-                };
-                var receiptPath = Path.Combine(_local, $"{sessionId:N}.json");
-                var pending = receiptPath + ".tmp";
-                try
-                {
-                    File.WriteAllText(pending, JsonSerializer.Serialize(receipt));
-                    File.Move(pending, receiptPath);
-                }
-                finally { File.Delete(pending); }
-                CollectionPage(Field(study, "Title"), plan, Path.Combine(_local, "studies", $"{studyId:N}", $"{sessionId:N}"));
+                var receipt = new StudyReceipt(package.Id, Guid.NewGuid(), package.Digest, package.SignerFingerprint,
+                    DateTimeOffset.UtcNow, PermissionsAcknowledged: true, ConsentAccepted: true, _preferences.AgreementVersion,
+                    accepted, ResumeAtSignIn: plan.Collectors.Count > 0, PackageFingerprint: package.PackageFingerprint);
+                _enrollments.Save(package, receipt);
+                CollectionPage(package, plan, receipt);
             }
             catch (Exception error)
             {
@@ -369,24 +364,26 @@ internal sealed class StudyWindow : Window
         Button("Decline", ImportPage);
     }
 
-    private void CollectionPage(string title, StudyCollectionPlan plan, string directory)
+    private void CollectionPage(SignedStudy package, StudyCollectionPlan plan, StudyReceipt receipt, bool resumed = false)
     {
+        var directory = _enrollments.DataDirectory(package, receipt.SessionId, plan.Destination);
         StartPage();
-        Heading(title);
-        Label("Your consent was saved locally.");
+        Heading(Field(package.Study, "Title"));
+        Label(resumed ? "Restored your active study using your saved consent." : "Your consent was saved locally.");
         var status = new TextBlock { Text = "Preparing the study…", FontSize = 18, TextWrapping = TextWrapping.Wrap };
         _panel.Children.Add(status);
         if (plan.Collectors.Count > 0)
         {
-            Label("Closing this window keeps the study running. Stop the study here or from the Participant tray menu.");
+            Label("Closing this window keeps the study running. Quit Participant pauses it until you reopen the app. Use Stop study here or in the tray menu to end it.");
             _panel.Children.Add(new SelectableTextBlock { Text = $"Study data folder: {directory}", TextWrapping = TextWrapping.Wrap });
         }
-        var stop = Button("Stop study", RequestStudyStop);
+        var stop = Button("Stop study", () => RequestStudyStop());
         var files = new StackPanel { Spacing = 8 };
         _panel.Children.Add(files);
         var back = Button("Open another study", ImportPage);
         back.IsEnabled = false;
-        var collection = new StudyCollection(plan, directory, (message, recording) => Dispatcher.UIThread.Post(() =>
+        _endRequested = false;
+        var collection = new StudyCollection(plan, directory, receipt.SessionId, receipt.AcceptedAtUtc, (message, recording) => Dispatcher.UIThread.Post(() =>
         {
             status.Text = message;
             IsRecording = recording;
@@ -394,13 +391,18 @@ internal sealed class StudyWindow : Window
         }));
         _collection = collection;
         StudyStateChanged?.Invoke();
-        _ = ShowStudyCompleteAsync(collection, stop, back, files, directory, plan);
+        _ = ShowStudyCompleteAsync(collection, stop, back, files, status, directory, plan);
     }
 
     private async Task ShowStudyCompleteAsync(StudyCollection collection, Button stop, Button back,
-        StackPanel files, string directory, StudyCollectionPlan plan)
+        StackPanel files, TextBlock status, string directory, StudyCollectionPlan plan)
     {
-        await collection.Completion;
+        var result = await collection.Completion;
+        if (result != StudyEnd.Interrupted || _endRequested)
+        {
+            try { _enrollments.Clear(); }
+            catch (Exception error) { status.Text = $"Recording has stopped, but the active study could not be cleared: {error.Message}"; }
+        }
         _collection = null;
         IsRecording = false;
         stop.IsEnabled = false;
@@ -447,8 +449,20 @@ internal sealed class StudyWindow : Window
         }
     }
 
-    public void RequestStudyStop() => _collection?.RequestStop();
+    public void RequestStudyStop()
+    {
+        if (_collection is null) return;
+        _endRequested = true;
+        try { _enrollments.Clear(); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // Retry and report the error, if it persists, when recording has stopped.
+        }
+        RequestStudyPause();
+    }
 
-    public Task StopStudyAsync() => _collection?.StopAsync() ?? Task.CompletedTask;
+    public void RequestStudyPause() => _collection?.RequestStop();
+
+    public Task PauseStudyAsync() => _collection?.StopAsync() ?? Task.CompletedTask;
 }
 

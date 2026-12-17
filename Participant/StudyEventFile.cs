@@ -7,7 +7,7 @@ namespace Participant;
 
 internal static class StudyEventFile
 {
-    public static async Task WriteAsync(string destination, string path, ChannelReader<CollectorEvent> events,
+    public static async Task WriteAsync(string destination, string path, Guid sessionId, ChannelReader<CollectorEvent> events,
         TaskCompletionSource ready, Task<bool> record)
     {
         try
@@ -15,7 +15,7 @@ internal static class StudyEventFile
             if (destination == "Sqlite")
                 await WriteSqliteAsync(path, events, ready, record).ConfigureAwait(false);
             else
-                await WriteCsvAsync(path, events, ready, record).ConfigureAwait(false);
+                await WriteCsvAsync(path, sessionId, events, ready, record).ConfigureAwait(false);
         }
         catch (Exception error)
         {
@@ -24,21 +24,38 @@ internal static class StudyEventFile
         }
     }
 
-    private static async Task WriteCsvAsync(string path, ChannelReader<CollectorEvent> events,
+    private static async Task WriteCsvAsync(string path, Guid sessionId, ChannelReader<CollectorEvent> events,
         TaskCompletionSource ready, Task<bool> record)
     {
-        await using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 4096, useAsync: true);
-        await using var writer = new StreamWriter(file);
-        await writer.WriteLineAsync("collectorId,eventType,timestamp,data").ConfigureAwait(false);
-        await writer.FlushAsync().ConfigureAwait(false);
         ready.SetResult();
         if (!await record.ConfigureAwait(false)) return;
+
+        const string header = "collectorId,eventType,timestamp,data,sessionId";
+        await using var file = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read, 4096, useAsync: true);
+        var isEmpty = file.Length == 0;
+        var needsNewline = false;
+        if (!isEmpty)
+        {
+            using (var reader = new StreamReader(file, leaveOpen: true))
+            {
+                if (await reader.ReadLineAsync().ConfigureAwait(false) != header)
+                    throw new InvalidDataException("The study CSV has an unexpected header.");
+            }
+            file.Seek(-1, SeekOrigin.End);
+            needsNewline = file.ReadByte() != '\n';
+        }
+        await using var writer = new StreamWriter(file) { NewLine = "\n" };
+        if (isEmpty)
+            await writer.WriteLineAsync(header).ConfigureAwait(false);
+        else if (needsNewline)
+            await writer.WriteLineAsync().ConfigureAwait(false);
+
         while (await events.WaitToReadAsync().ConfigureAwait(false))
         {
             for (var i = 0; i < 128 && events.TryRead(out var item); i++)
             {
                 var data = JsonSerializer.Serialize(item.Data).Replace("\"", "\"\"");
-                await writer.WriteLineAsync($"{item.CollectorId},{item.EventType},{item.Timestamp:O},\"{data}\"").ConfigureAwait(false);
+                await writer.WriteLineAsync($"{item.CollectorId},{item.EventType},{item.Timestamp:O},\"{data}\",{sessionId:N}").ConfigureAwait(false);
             }
             await writer.FlushAsync().ConfigureAwait(false);
         }

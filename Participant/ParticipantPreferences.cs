@@ -37,6 +37,7 @@ internal sealed class ParticipantPreferences
     }
 
     public string Agreement { get; }
+    public string DirectoryPath => _directory;
     public bool HasAccepted => StartupRegistration.IsSupported &&
         _saved is { RunInBackground: true, StartAtSignIn: true } && _saved.AgreementVersion == _version;
     public string AgreementVersion => _version;

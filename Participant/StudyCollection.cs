@@ -10,12 +10,12 @@ internal sealed class StudyCollection
     private static readonly TimeSpan ScheduleCheckInterval = TimeSpan.FromMilliseconds(250);
     private readonly CancellationTokenSource _stop = new();
 
-    public StudyCollection(StudyCollectionPlan plan, string directory, Action<string, bool> report)
+    public StudyCollection(StudyCollectionPlan plan, string directory, Guid sessionId, DateTimeOffset acceptedAtUtc, Action<string, bool> report)
     {
-        Completion = Task.Run(() => RunAsync(plan, directory, report, _stop.Token));
+        Completion = Task.Run(() => RunAsync(plan, directory, sessionId, acceptedAtUtc, report, _stop.Token));
     }
 
-    public Task Completion { get; }
+    public Task<StudyEnd> Completion { get; }
 
     public void RequestStop()
     {
@@ -30,24 +30,31 @@ internal sealed class StudyCollection
         _stop.Dispose();
     }
 
-    private static async Task RunAsync(StudyCollectionPlan plan, string directory, Action<string, bool> report, CancellationToken stop)
+    private static async Task<StudyEnd> RunAsync(StudyCollectionPlan plan, string directory, Guid sessionId, DateTimeOffset acceptedAtUtc,
+        Action<string, bool> report, CancellationToken stop)
     {
         try
         {
             if (plan.Collectors.Count == 0)
             {
                 report("Consent saved. This study does not collect activity.", false);
-                return;
+                return StudyEnd.Completed;
             }
 
             Directory.CreateDirectory(directory);
             if (plan.Duration is { } duration)
             {
-                var clock = Stopwatch.StartNew();
-                await RecordAsync(plan, directory, () => clock.Elapsed < duration, report, stop).ConfigureAwait(false);
+                var deadline = acceptedAtUtc + duration;
+                var remaining = deadline - DateTimeOffset.UtcNow;
+                if (remaining > TimeSpan.Zero)
+                {
+                    var clock = Stopwatch.StartNew();
+                    await RecordAsync(plan, directory, sessionId, () => clock.Elapsed < remaining && DateTimeOffset.UtcNow < deadline,
+                        report, stop).ConfigureAwait(false);
+                }
                 stop.ThrowIfCancellationRequested();
                 report("Study complete. Recording has stopped.", false);
-                return;
+                return StudyEnd.Completed;
             }
 
             while (true)
@@ -55,7 +62,8 @@ internal sealed class StudyCollection
                 stop.ThrowIfCancellationRequested();
                 var end = plan.ActiveWindowEnd(DateTime.Now);
                 if (end is not null)
-                    await RecordAsync(plan, directory, () => plan.ActiveWindowEnd(DateTime.Now) == end, report, stop).ConfigureAwait(false);
+                    await RecordAsync(plan, directory, sessionId, () => plan.ActiveWindowEnd(DateTime.Now) == end, report, stop)
+                        .ConfigureAwait(false);
                 else
                 {
                     report("Waiting for the next scheduled session. No activity is being recorded.", false);
@@ -67,24 +75,26 @@ internal sealed class StudyCollection
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
             report("Study stopped. No activity is being recorded.", false);
+            return StudyEnd.Interrupted;
         }
         catch (Exception error)
         {
             report($"Study stopped: {error.Message}", false);
+            return StudyEnd.Failed;
         }
     }
 
-    private static async Task RecordAsync(StudyCollectionPlan plan, string directory, Func<bool> isInSession,
+    private static async Task RecordAsync(StudyCollectionPlan plan, string directory, Guid sessionId, Func<bool> isInSession,
         Action<string, bool> report, CancellationToken stop)
     {
         report("Starting study collectors…", false);
-        var extension = plan.Destination == "Sqlite" ? "sqlite" : "csv";
-        var path = Path.Combine(directory, $"{Guid.NewGuid():N}.{extension}");
+        var useSqlite = plan.Destination == "Sqlite";
+        var path = Path.Combine(directory, useSqlite ? $"{Guid.NewGuid():N}.sqlite" : "events.csv");
         var events = Channel.CreateBounded<CollectorEvent>(new BoundedChannelOptions(8192) { SingleReader = true });
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var record = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var overflow = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var writer = StudyEventFile.WriteAsync(plan.Destination, path, events.Reader, ready, record.Task);
+        var writer = StudyEventFile.WriteAsync(plan.Destination, path, sessionId, events.Reader, ready, record.Task);
         var collectors = new List<ICollector>();
         var committed = false;
         Exception? failure = null;
@@ -156,7 +166,7 @@ internal sealed class StudyCollection
             try
             {
                 await writer.ConfigureAwait(false);
-                if (!committed) File.Delete(path);
+                if (!committed && useSqlite) File.Delete(path);
             }
             catch (Exception error) { if (failure is null or OperationCanceledException) failure = error; }
         }
@@ -164,3 +174,5 @@ internal sealed class StudyCollection
             ExceptionDispatchInfo.Throw(failure);
     }
 }
+
+internal enum StudyEnd { Completed, Interrupted, Failed }

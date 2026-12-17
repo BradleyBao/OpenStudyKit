@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -14,8 +16,15 @@ internal static class Program
         if (args is [StartupRegistration.Argument] && !preferences.HasAccepted)
             return 0;
 
-        return AppBuilder.Configure(() => new ParticipantApp(preferences))
-            .UsePlatformDetect().StartWithClassicDesktopLifetime([]);
+        var accountKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(preferences.DirectoryPath)));
+        using var instance = new Mutex(initiallyOwned: true, $"OpenStudyKit.Participant.{accountKey}", out var isFirstInstance);
+        if (!isFirstInstance) return 0;
+        try
+        {
+            return AppBuilder.Configure(() => new ParticipantApp(preferences))
+                .UsePlatformDetect().StartWithClassicDesktopLifetime([]);
+        }
+        finally { instance.ReleaseMutex(); }
     }
 }
 
@@ -35,7 +44,8 @@ internal sealed class ParticipantApp(ParticipantPreferences preferences) : Appli
             {
                 if (quitting) return;
                 quitting = true;
-                if (window is not null) await window.StopStudyAsync();
+                if (window is not null)
+                    await window.PauseStudyAsync();
                 desktop.Shutdown();
             }
 
@@ -47,10 +57,10 @@ internal sealed class ParticipantApp(ParticipantPreferences preferences) : Appli
                 e.Cancel = true;
                 window.Hide();
             };
-            desktop.ShutdownRequested += (_, _) => window.RequestStudyStop();
+            desktop.ShutdownRequested += (_, _) => window.RequestStudyPause();
             desktop.Exit += (_, _) =>
             {
-                window.StopStudyAsync().GetAwaiter().GetResult();
+                window.PauseStudyAsync().GetAwaiter().GetResult();
                 _tray?.Dispose();
             };
             UpdateTray(desktop, Quit);
