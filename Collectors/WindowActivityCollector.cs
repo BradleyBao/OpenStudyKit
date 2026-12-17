@@ -8,6 +8,7 @@ namespace OpenStudyKit.Collectors;
 
 internal interface IWindowMonitor : IDisposable
 {
+    Task? BackgroundWork => null;
     event Action<string, WindowInfo>? WindowEvent;
     void Start();
 }
@@ -294,6 +295,7 @@ public sealed class WindowActivityCollector : CollectorBase
     }
 
     public WindowCollectionOptions Options { get; }
+    public override Task? BackgroundWork => _monitor?.BackgroundWork;
 
     public override async Task StartAsync(CancellationToken cancellationToken = default)
     {

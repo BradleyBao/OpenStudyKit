@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Studio.Models;
@@ -12,12 +13,28 @@ namespace Studio.ViewModels;
 public partial class TestWorkspaceViewModel : ViewModelBase
 {
     private readonly Action _close;
+    private readonly ProjectStore _store;
+    private readonly Action? _edit;
 
-    public TestWorkspaceViewModel(ResearchProject project, Action close)
+    public TestWorkspaceViewModel(ResearchProject project, ProjectStore store, Action close, Action? edit = null)
     {
         Project = project;
+        _store = store;
         _close = close;
+        _edit = edit;
         CollectorItems = BuildCollectorItems(project);
+        if (!project.UseOpenStudyKitServer)
+        {
+            try
+            {
+                LatestPackageExport = _store.LoadLatestPackageExport(project.Id);
+                RequireExportCode = LatestPackageExport is null || LatestPackageExport.VerificationCode is not null;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+            {
+                PackageExportStatus = $"Could not load the last package export: {error.Message}";
+            }
+        }
     }
 
     public ResearchProject Project { get; }
@@ -26,6 +43,33 @@ public partial class TestWorkspaceViewModel : ViewModelBase
 
     [ObservableProperty] public partial int SelectedTabIndex { get; set; }
     [ObservableProperty] public partial string TestMessage { get; set; } = "";
+    [ObservableProperty] public partial bool RequireExportCode { get; set; } = true;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LatestPackageDescription))]
+    [NotifyPropertyChangedFor(nameof(LatestVerificationCode))]
+    [NotifyPropertyChangedFor(nameof(HasLatestVerificationCode))]
+    [NotifyPropertyChangedFor(nameof(NeedsPackageRegeneration))]
+    public partial PackageExportInfo? LatestPackageExport { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPackageExportStatus))]
+    public partial string PackageExportStatus { get; set; } = "";
+
+    public bool HasPackageExportStatus => PackageExportStatus.Length > 0;
+    public bool NeedsPackageRegeneration => Project.SpecificationRevision != LatestPackageExport?.SpecificationRevision;
+    public string LatestPackageDescription => LatestPackageExport is { } export
+        ? $"{export.FileName} · {export.ExportedAtUtc.ToLocalTime():g}" +
+            (NeedsPackageRegeneration ? " · Outdated" : export.VerificationCode is null ? " · No verification code required" : "")
+        : "No export has been recorded for this project.";
+    public string? LatestVerificationCode => NeedsPackageRegeneration ? null : LatestPackageExport?.VerificationCode;
+    public bool HasLatestVerificationCode => LatestVerificationCode is not null;
+
+    public void ExportPackage(string path, bool requireCode)
+    {
+        var (export, warning) = _store.ExportPackage(Project, path, requireCode);
+        LatestPackageExport = export;
+        PackageExportStatus = "Package saved." + warning;
+    }
 
     public bool IsServerEnabled => Project.UseOpenStudyKitServer;
     public string TimingDetail => Project.TimingMode == "Weekly"
@@ -121,7 +165,7 @@ public partial class TestWorkspaceViewModel : ViewModelBase
             ]));
 
         if (project.CollectKeyboardMetadata)
-            items.Add(new("Keyboard activity", "Key press counts and optional events from the current Windows or macOS desktop", "Available in Playground",
+            items.Add(new("Keyboard activity", "Key press counts and optional events from the current desktop session", "Windows and macOS",
             [
                 new("Timing", "Counting interval (seconds)", project.KeyboardIntervalSeconds.ToString(), "N/A"),
                 new("Events", "Include empty intervals", project.IncludeEmptyKeyboardIntervals ? "On" : "Off", "Low to medium"),
@@ -139,6 +183,9 @@ public partial class TestWorkspaceViewModel : ViewModelBase
 
     [RelayCommand]
     private void Back() => _close();
+
+    [RelayCommand]
+    private void EditProject() => _edit?.Invoke();
 
     [RelayCommand]
     private void RunLocalTest()

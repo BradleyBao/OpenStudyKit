@@ -1,6 +1,14 @@
 using System.Globalization;
+using System.Threading.Channels;
 
 namespace OpenStudyKit.Collectors;
+
+internal interface IKeyboardHook
+{
+    ChannelReader<string?> Presses { get; }
+    Task StartAsync();
+    Task StopAsync();
+}
 
 public sealed class KeyboardMetadataCollector : CollectorBase
 {
@@ -19,7 +27,7 @@ public sealed class KeyboardMetadataCollector : CollectorBase
     public KeyboardMetadataCollector(int intervalSeconds = 5, bool includeEmptyIntervals = false,
         string? selectedKeys = null, bool preciseLogging = false)
         : base(new CollectorMetadata("keyboard-metadata", "Keyboard activity",
-            "Key press counts and optional events from the current desktop", true,
+            "Key press counts and optional events in the current desktop session", true,
             ["Windows", "macOS"], [],
             [new("pressCount", "integer", "Key presses observed in this interval"),
              new("pressCount.<key>", "integer", "Interval count for a selected key"),
@@ -57,13 +65,13 @@ public sealed class KeyboardMetadataCollector : CollectorBase
     {
         if (IsRunning) return;
         if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS())
-            throw new PlatformNotSupportedException("Global keyboard activity requires Windows or macOS.");
+            throw new PlatformNotSupportedException("Keyboard metadata requires Windows or macOS.");
         lock (_countsGate) ResetCounts();
         cancellationToken.ThrowIfCancellationRequested();
         IKeyboardHook hook = OperatingSystem.IsMacOS() ? new MacKeyboardHook() : new WindowsKeyboardHook();
-        await hook.StartAsync().ConfigureAwait(false);
         try
         {
+            await hook.StartAsync().ConfigureAwait(false);
             await _timer.StartAsync(cancellationToken).ConfigureAwait(false);
             _hook = hook;
             lock (_countsGate) IsRunning = true;

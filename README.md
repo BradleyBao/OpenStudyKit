@@ -79,22 +79,21 @@ Idle threshold (seconds): threshold timeout, default 60 seconds.
 
 #### Keyboard Activity
 
-Studio Playground counts key presses across the current Windows or macOS desktop when enabled. The [Collector Reference](docs/collector-reference.md#keyboard-activity) documents interval counts, selected keys, precise logging, and their privacy risk levels.
+Studio Playground and Participant can count key presses in the current desktop session on Windows and macOS. The [Collector Reference](docs/collector-reference.md#keyboard-activity) documents interval counts, selected keys, precise logging, and their privacy risk levels.
 
 ### Support Status
 
-| Collector | Windows | MacOS | Plasma x11 | Plasma Wayland |
-| --------- | ------- | ----- | ---------- | -------------- |
-| Window    | O       | O     | X          | X              |
-| Mouse     | O       | O     | X          | X              |
-| Presence  | O       | X     | X          | X              |
-| Session   | O       | O     | X          | X              |
-| Keyboard  | O       | O     | X          | X              |
+| Collector         | Windows | macOS | Plasma X11 | Plasma Wayland |
+| ----------------- | ------- | ----- | ---------- | -------------- |
+| Window Activity   | O       | O     | X          | X              |
+| Mouse Activity    | O       | O     | X          | X              |
+| Session Activity  | O       | O     | X          | X              |
+| Keyboard Activity | O       | O     | X          | X              |
 
-This table describes collector support by platform. See the [Collector Reference](docs/collector-reference.md#availability-and-defaults) for integration by application and API.
+This table describes collector support in Studio and Participant. Session Activity includes active and idle detection, previously listed as **Presence**. The native library also exposes Keyboard Activity on Windows and macOS. See the [Collector Reference](docs/collector-reference.md#availability-and-defaults) for details.
 
 - X: Either not supported or not implemented yet.
 - P: Partially implemented.
-- O: Fully implemented.
+- O: Implemented.
 
 On macOS, Window Activity requires Accessibility permission. It detects focus, open, close, minimize, and restore for windows exposed through Accessibility. Changes that happen between polls may be missed.

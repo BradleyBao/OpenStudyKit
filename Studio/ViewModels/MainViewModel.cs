@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Studio.Models;
@@ -114,11 +116,21 @@ public partial class MainViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsPreviousVisible))]
     [NotifyPropertyChangedFor(nameof(IsCreateVisible))]
     [NotifyPropertyChangedFor(nameof(IsCancelVisible))]
+    [NotifyPropertyChangedFor(nameof(CanSaveAsDraft))]
     [NotifyPropertyChangedFor(nameof(IsReturnVisible))]
     [NotifyPropertyChangedFor(nameof(IsExportVisible))]
     public partial bool IsProjectCreated { get; set; }
 
     [ObservableProperty] public partial ResearchProject? CreatedProject { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEditingProject))]
+    [NotifyPropertyChangedFor(nameof(CanSaveAsDraft))]
+    [NotifyPropertyChangedFor(nameof(IsPreviousVisible))]
+    [NotifyPropertyChangedFor(nameof(SaveProjectLabel))]
+    [NotifyPropertyChangedFor(nameof(ExportPackageLabel))]
+    [NotifyPropertyChangedFor(nameof(ReturnLabel))]
+    public partial ResearchProject? EditingProject { get; set; }
 
     [ObservableProperty] public partial string ProjectName { get; set; } = "";
     [ObservableProperty] public partial string ResearchTitle { get; set; } = "";
@@ -238,12 +250,17 @@ public partial class MainViewModel : ViewModelBase
     public string StepTitle => Steps[StepIndex];
     public string StepCount => $"Step {StepIndex + 1} of {Steps.Length}";
     public int StepProgress => StepIndex + 1;
-    public bool IsPreviousVisible => StepIndex > 0 && !IsProjectCreated;
+    public bool IsPreviousVisible => StepIndex > (IsEditingProject ? 1 : 0) && !IsProjectCreated;
     public bool IsNextVisible => StepIndex < Steps.Length - 1;
     public bool IsCreateVisible => StepIndex == Steps.Length - 1 && !IsProjectCreated;
     public bool IsCancelVisible => !IsProjectCreated;
     public bool IsReturnVisible => IsProjectCreated;
     public bool IsExportVisible => IsProjectCreated && IsOfflineMode;
+    public bool IsEditingProject => EditingProject is not null;
+    public bool CanSaveAsDraft => IsCancelVisible && !IsEditingProject;
+    public string SaveProjectLabel => IsEditingProject ? "Save changes" : "Create project";
+    public string ExportPackageLabel => IsEditingProject ? "Regenerate signed .osk" : "Export signed .osk";
+    public string ReturnLabel => IsEditingProject ? "Back to project" : "Back to projects";
 
     public void SetConsentPdf(string path)
     {
@@ -261,9 +278,11 @@ public partial class MainViewModel : ViewModelBase
     private void StartCreating()
     {
         _savedDraft = null;
+        EditingProject = null;
         ProjectName = ResearchTitle = Researcher = Contact = Description = ConsentText = ConsentPdfSourcePath = ConsentUrl = DataRetention = ErrorMessage = "";
         DatabaseApiUrl = ServerUrl = "";
         StatusMessage = "";
+        RequireVerificationCode = true;
         DatabasePort = ServerPort = 443;
         DurationMinutes = 30;
         TimingModeIndex = ConsentModeIndex = DataDestinationIndex = StepIndex = 0;
@@ -307,7 +326,7 @@ public partial class MainViewModel : ViewModelBase
             ResumeDraft(project, draft);
             return;
         }
-        TestWorkspace = new TestWorkspaceViewModel(project, () => TestWorkspace = null);
+        TestWorkspace = new TestWorkspaceViewModel(project, _store, () => TestWorkspace = null, () => EditProject(project));
     }
 
     [RelayCommand]
@@ -316,6 +335,11 @@ public partial class MainViewModel : ViewModelBase
         ErrorMessage = "";
         StatusMessage = "";
         IsCreating = false;
+        if (EditingProject is { } original)
+        {
+            EditingProject = null;
+            OpenProject(original);
+        }
     }
 
     [RelayCommand]
@@ -324,13 +348,18 @@ public partial class MainViewModel : ViewModelBase
         ErrorMessage = "";
         StatusMessage = "";
         IsCreating = false;
+        if (EditingProject is not null)
+        {
+            EditingProject = null;
+            OpenProject(CreatedProject);
+        }
     }
 
     [RelayCommand]
     private void Previous()
     {
         ErrorMessage = "";
-        if (StepIndex > 0) StepIndex--;
+        if (IsPreviousVisible) StepIndex--;
     }
 
     [RelayCommand]
@@ -353,12 +382,18 @@ public partial class MainViewModel : ViewModelBase
             ErrorMessage = error;
             return;
         }
-        string importedPdf = "";
+        string? copiedPdf = null;
+        var original = EditingProject;
         try
         {
-            var projectId = _savedDraft?.Id ?? Guid.NewGuid();
+            var projectId = original?.Id ?? _savedDraft?.Id ?? Guid.NewGuid();
+            var consentPdf = "";
             if (IsPdfConsent)
-                importedPdf = _store.ImportConsentPdf(ConsentPdfSourcePath, projectId);
+            {
+                // Keep the saved project's PDF intact until its replacement has been saved.
+                consentPdf = original?.ConsentPdfPath == ConsentPdfSourcePath ? ConsentPdfSourcePath
+                    : copiedPdf = _store.ImportConsentPdf(ConsentPdfSourcePath, original is null ? projectId : Guid.NewGuid());
+            }
 
             var project = new ResearchProject
             {
@@ -390,31 +425,48 @@ public partial class MainViewModel : ViewModelBase
                 DatabasePort = IsRemoteDestination ? (int)DatabasePort : 0,
                 ConsentMode = ConsentModeIndex switch { 1 => "Pdf", 2 => "Url", _ => "Text" },
                 ConsentText = IsTextConsent ? ConsentText.Trim() : "",
-                ConsentPdfPath = importedPdf,
+                ConsentPdfPath = consentPdf,
                 ConsentUrl = IsUrlConsent ? ConsentUrl.Trim() : "",
                 DataRetention = DataRetention?.Trim() ?? "",
                 UseOpenStudyKitServer = UseOpenStudyKitServer,
                 ServerUrl = UseOpenStudyKitServer ? ServerUrl.Trim() : "",
                 ServerPort = UseOpenStudyKitServer ? (int)ServerPort : 0,
-                CreatedAt = DateTimeOffset.UtcNow
+                CreatedAt = original?.CreatedAt ?? _savedDraft?.CreatedAt ?? DateTimeOffset.UtcNow,
+                SpecificationRevision = original?.SpecificationRevision
             };
 
+            if (original is not null && JsonNode.DeepEquals(JsonSerializer.SerializeToNode(original), JsonSerializer.SerializeToNode(project)))
+            {
+                CreatedProject = original;
+                IsProjectCreated = true;
+                StatusMessage = "No specification changes were made.";
+                return;
+            }
+            if (original is not null)
+                project.SpecificationRevision = Guid.NewGuid();
+
             SaveProjectEntry(project);
+            copiedPdf = null;
             if (_savedDraft?.Draft?.ConsentPdfSourcePath is { Length: > 0 } draftPdf)
                 TryDeleteConsentCopy(draftPdf);
             _savedDraft = null;
             CreatedProject = project;
             IsProjectCreated = true;
+            if (original is not null && !project.UseOpenStudyKitServer)
+                StatusMessage = "Changes saved. Export a new signed .osk package before distributing this version.";
         }
         catch (Exception ex)
         {
-            if (importedPdf.Length > 0)
+            if (copiedPdf is not null)
             {
-                try { File.Delete(importedPdf); } catch (IOException) { }
+                try { File.Delete(copiedPdf); }
+                catch (Exception cleanupError) when (cleanupError is IOException or UnauthorizedAccessException) { }
             }
             ErrorMessage = $"Could not save project: {ex.Message}";
         }
     }
+
+    [ObservableProperty] public partial bool RequireVerificationCode { get; set; } = true;
 
     public void ExportDraftPackage(string path)
     {
@@ -423,9 +475,11 @@ public partial class MainViewModel : ViewModelBase
 
         try
         {
-            DraftPackageExporter.Export(CreatedProject, path);
+            var (export, warning) = _store.ExportPackage(CreatedProject, path, RequireVerificationCode);
             ErrorMessage = "";
-            StatusMessage = "Draft .osk package exported. It is unsigned and not ready for participant distribution.";
+            StatusMessage = (export.VerificationCode is { } code
+                ? $"Signed package exported. Share this four-digit code separately: {code}"
+                : "Signed package exported. Participants can continue without a code.") + warning;
         }
         catch (Exception ex)
         {
@@ -464,7 +518,7 @@ public partial class MainViewModel : ViewModelBase
             5 when IsRemoteDestination && !IsValidEndpoint(DatabaseApiUrl, DatabasePort)
                 => "Enter a valid HTTPS database API URL and port (1-65535).",
             6 when IsTextConsent && string.IsNullOrWhiteSpace(ConsentText) => "Enter consent text.",
-            6 when IsPdfConsent && string.IsNullOrWhiteSpace(ConsentPdfSourcePath) => "Choose a PDF file.",
+            6 when IsPdfConsent && !File.Exists(ConsentPdfSourcePath) => "Choose a PDF file.",
             6 when IsUrlConsent && (!Uri.TryCreate(ConsentUrl?.Trim(), UriKind.Absolute, out var url) ||
                 (url.Scheme != Uri.UriSchemeHttps && url.Scheme != Uri.UriSchemeHttp))
                 => "Enter a valid HTTP or HTTPS URL.",

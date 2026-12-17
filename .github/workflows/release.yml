@@ -8,6 +8,7 @@ on:
         type: choice
         options:
           - studio
+          - participant
           - collectors
         required: true
       version:
@@ -28,6 +29,7 @@ jobs:
     outputs:
       tag: ${{ steps.metadata.outputs.tag }}
       prerelease: ${{ steps.metadata.outputs.prerelease }}
+      desktop_project: ${{ steps.metadata.outputs.desktop_project }}
     steps:
       - name: Validate release inputs
         id: metadata
@@ -37,13 +39,18 @@ jobs:
           VERSION: ${{ inputs.version }}
           RELEASE_NAME: ${{ inputs.release_name }}
         run: |
-          if ($env:COMPONENT -cnotin @('studio', 'collectors') -or
+          if ($env:COMPONENT -cnotin @('studio', 'participant', 'collectors') -or
               $env:VERSION -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$' -or
               [string]::IsNullOrWhiteSpace($env:RELEASE_NAME)) {
             throw 'Select a component and provide a version such as 0.1.0-alpha.1 and a release title.'
           }
           "tag=$env:COMPONENT/v$env:VERSION" >> $env:GITHUB_OUTPUT
           "prerelease=$($env:VERSION.Contains('-').ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          $desktopProject = switch ($env:COMPONENT) {
+            'studio' { 'Studio' }
+            'participant' { 'Participant' }
+          }
+          "desktop_project=$desktopProject" >> $env:GITHUB_OUTPUT
   build:
     needs: metadata
     strategy:
@@ -59,6 +66,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     env:
       COMPONENT: ${{ inputs.component }}
+      DESKTOP_PROJECT: ${{ needs.metadata.outputs.desktop_project }}
       VERSION: ${{ inputs.version }}
       RID: ${{ matrix.rid }}
     steps:
@@ -70,10 +78,11 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          if ($env:COMPONENT -eq 'studio') {
-            dotnet publish Studio/Studio.csproj -c Release -r $env:RID --self-contained -o artifacts/release/studio "-p:Version=$env:VERSION"
+          if ($env:DESKTOP_PROJECT) {
+            $packageDir = 'artifacts/release/package'
+            dotnet publish "$env:DESKTOP_PROJECT/$env:DESKTOP_PROJECT.csproj" -c Release -r $env:RID --self-contained -o $packageDir "-p:Version=$env:VERSION"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            $files = 'artifacts/release/studio/*'
+            $files = "$packageDir/*"
           } else {
             ./scripts/build-native.ps1
             $files = @('artifacts/native/win-x64/OpenStudyKitCollectors.dll', 'docs/native-collectors.md', 'docs/collector-reference.md')
@@ -85,9 +94,9 @@ jobs:
         run: |
           package_dir=artifacts/release/package
           mkdir -p "$package_dir"
-          if [[ "$COMPONENT" == studio ]]; then
-            dotnet publish Studio/Studio.csproj -c Release -r "$RID" --self-contained -o "$package_dir" "-p:Version=$VERSION"
-            binary="$package_dir/Studio"
+          if [[ -n "$DESKTOP_PROJECT" ]]; then
+            dotnet publish "$DESKTOP_PROJECT/$DESKTOP_PROJECT.csproj" -c Release -r "$RID" --self-contained -o "$package_dir" "-p:Version=$VERSION"
+            binary="$package_dir/$DESKTOP_PROJECT"
             test -x "$binary"
           else
             dotnet publish Collectors.Native/Collectors.Native.csproj -c Release -r "$RID" -o "artifacts/native/$RID"

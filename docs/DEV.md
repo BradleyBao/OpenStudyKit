@@ -111,6 +111,8 @@ The exact package format and cryptographic implementation remain to be designed.
 
 One of the important features is an integrated Consent and Permission Management system.
 
+Participant first shows its [software agreement](../Participant/Agreement/software-agreement.txt). On Windows and macOS, accepting background operation and launch at sign-in is required to use Participant. Sign-in uses the current user's Windows startup registry entry or macOS LaunchAgent. An updated agreement requires renewed acceptance. Withdrawing the agreement in **Software settings** removes the entry and quits Participant.
+
 Two concepts must be distinguished:
 
 ### Research Consent
@@ -145,6 +147,12 @@ The application should:
 - Support optional Collectors where the research design allows.
 - Prevent unauthorized data collection.
 - Record the consent document version and consent history.
+
+Participant bundles four collector agreement templates under [`Participant/Consent`](../Participant/Consent). To update one, edit its `.txt` file (title on the first line, agreement below), then rebuild and republish Participant. The app uses the signed study settings to render only the agreements for enabled collectors. A line starting with `{{?DoubleClicks}}` appears when that option is on; `{{!DoubleClicks}}` appears when it is off. A value token such as `{{IdleThresholdSeconds}}` inserts the configured value. The experiment timer is disclosed in the study summary when enabled. The local receipt records the template hash, rendered agreement hash, and acceptance time once the participant accepts the separate research agreement.
+
+After final research consent is saved, Participant starts the enabled collectors for the signed duration or waits for the next weekly session in local time. It saves a copy of the active signed package and restores it when reopened if the package still matches the saved consent. The original duration deadline is unchanged; weekly studies wait for an eligible window. **Quit Participant** pauses collection while the app is closed; **Stop study** ends the enrollment.
+
+Each signed `.osk` configured for CSV storage has one `events.csv` under `studies/<study-id>/packages/<package-fingerprint>` in Participant's local application data. Reopening the same package appends to that file, and each row's `sessionId` links to its consent receipt. SQLite files remain grouped by consent receipt session. Both formats use `collectorId`, `eventType`, `timestamp`, and JSON `data` fields. Earlier CSV files stay in their original locations. Studies that require remote storage cannot start because no upload protocol is implemented.
 
 ### Consent Snapshot
 

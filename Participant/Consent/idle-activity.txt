@@ -1,0 +1,18 @@
+Session activity agreement
+
+Scope and purpose
+This collector uses your device's reported time since the last input to describe periods of activity and inactivity during a study session. See the research agreement for how this study uses the records.
+
+What this study will collect
+The collector records its initial active or idle classification and when that classification changes. These records include when the state was observed and the number of seconds since your last input. After {{IdleThresholdSeconds}} seconds without input, the state is classified as idle.
+
+{{?RecordSessionLock}}• Screen lock and unlock events will be collected, with observation timestamps.
+{{!RecordSessionLock}}• Screen lock and unlock events will not be collected.
+{{?RecordSystemSleep}}• Device sleep and resume events will be collected, with observation timestamps.
+{{!RecordSystemSleep}}• Device sleep and resume events will not be collected.
+
+Privacy implications and limits
+These timestamps can reveal patterns such as breaks and periods of device use. The absence of input does not prove you were away: you could have been reading or watching something. The collector does not record individual keystrokes, mouse events, application names, window titles or screen contents.
+
+Device permissions and your choice
+This collector uses session information provided by the operating system. Agreeing here does not grant any operating system permissions. Agree only if you are comfortable with the settings shown for this study. You can decline and leave this setup before saving consent. For questions about who can access the data or how to withdraw after enrolling, contact the researcher listed in the study summary.

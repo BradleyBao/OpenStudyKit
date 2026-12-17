@@ -6,14 +6,14 @@ This reference covers collector configuration, defaults, event types, output fie
 
 | Source            | Studio Playground                   | Research project option | Native API kind |
 | ----------------- | ----------------------------------- | ----------------------- | --------------- |
-| Window Activity   | Windows                             | Yes                     | 2               |
+| Window Activity   | Windows and macOS                   | Yes                     | 2               |
 | Mouse Activity    | Windows and macOS                   | Yes                     | 1               |
 | Session Activity  | Windows, macOS                      | Yes                     | 4               |
 | Experiment timer  | Windows, macOS, Linux               | Yes                     | —               |
 | Keyboard activity | Windows and macOS                   | Yes                     | 8               |
 | OpenStudyLog      | System events, displayed by default | —                       | —               |
 
-Studio starts with the collectors unchecked in both the project wizard and Playground. The defaults below apply when a collector is enabled and its individual options have been left at their defaults. The native API requires an explicit start after creation. The current native build targets Windows x64.
+Studio starts with the collectors unchecked in both the project wizard and Playground. The defaults below apply when a collector is enabled and its individual options have been left at their defaults. The native API requires an explicit start after creation. Native releases target Windows x64, Intel Mac, and Apple Silicon Mac.
 
 Configuration keys in the Window and Mouse tables take JSON Booleans, except for the two filter keys, which take arrays of strings. Leaving a key out uses its default. The event timestamp is part of every record and has no toggle.
 
@@ -134,7 +134,7 @@ Every entry includes `data.collector_id` for the target collector and `data.runt
 
 ## Keyboard activity
 
-Source ID `keyboard-metadata`. Enable the collector in Playground on Windows or macOS to count key-down notifications across the current interactive desktop, including repeats delivered by the OS. Each completed interval can emit a `keyboard-activity` event with `data.pressCount` as an integer string. Partial intervals are discarded on stop.
+Source ID `keyboard-metadata`. Studio Playground, Participant, and the native library can count key-down notifications across the current desktop session on Windows and macOS, including repeats delivered by the OS. macOS requires Input Monitoring when the operating system blocks access; protected input may be unavailable. Each completed interval can emit a `keyboard-activity` event with `data.pressCount` as an integer string. Partial intervals are discarded on stop.
 
 | Option                  | Default   | Privacy risk  | Behavior                                                                                                                                                                        |
 | ----------------------- | --------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -150,4 +150,4 @@ Enter names separated by commas or newlines. Matching ignores case. Output uses 
 - Navigation: `Up`, `Down`, `Left`, `Right`, `Home`, `End`, `PageUp`, `PageDown`.
 - Function keys: `F1`, `F2`, `F3`, `F4`, `F5`, `F6`, `F7`, `F8`, `F9`, `F10`, `F11`, `F12`.
 
-The supported names are limited to the list above. Printable keys contribute to the total count and produce anonymous events with precise logging enabled. Project configurations save these options. Windows keyboard input is available in Studio Playground and through the native DLL. Participant integration is pending.
+The supported names are limited to the list above and depend on the physical keys and events the operating system exposes. On macOS, Option corresponds to `Alt` and Return to `Enter`. Printable keys contribute to the total count and produce anonymous events with precise logging enabled. Project configurations save these options.

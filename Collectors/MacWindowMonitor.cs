@@ -15,17 +15,22 @@ internal sealed class MacWindowMonitor(WindowCollectionOptions options) : IWindo
     private const uint Utf8 = 0x08000100;
     private readonly CancellationTokenSource _stop = new();
     private Task? _worker;
+    public Task? BackgroundWork => _worker;
 
     public event Action<string, WindowInfo>? WindowEvent;
 
     public void Start()
     {
-        if (!AXIsProcessTrusted())
-            throw new UnauthorizedAccessException(
-                "Window activity requires Accessibility permission on macOS. Enable it for the host app in System Settings → Privacy & Security → Accessibility.");
-
+        RequireAccessibility("Window activity");
         _ = AppKitHandle.Value;
         _worker = Task.Run(ObserveAsync);
+    }
+
+    internal static void RequireAccessibility(string activity)
+    {
+        if (!AXIsProcessTrusted())
+            throw new UnauthorizedAccessException(
+                $"{activity} requires Accessibility permission on macOS. Enable it for the host app in System Settings → Privacy & Security → Accessibility.");
     }
 
     private async Task ObserveAsync()

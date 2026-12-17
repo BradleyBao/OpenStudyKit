@@ -206,7 +206,7 @@ public sealed class MouseActivityCollector : CollectorBase
 {
     private readonly SemaphoreSlim _lifecycle = new(1, 1);
     private WindowsMouseTracker? _tracker;
-    private MacMouseTracker? _macTracker;
+    private MacInputEventTap? _macTracker;
     private Channel<MouseInput>? _events;
     private Task? _processor;
     public override Task? BackgroundWork => _processor;
@@ -255,8 +255,17 @@ public sealed class MouseActivityCollector : CollectorBase
             });
             if (OperatingSystem.IsMacOS())
             {
-                var trackerMac = new MacMouseTracker((type, x, y, delta, clickCount, timestamp) =>
-                    events.Writer.TryWrite(new MouseInput((int)type, x, y, delta, 0, IntPtr.Zero, clickCount, timestamp)));
+                if (Options.ApplicationName || Options.WindowTitle || Options.IgnoredApplicationNames is { Count: > 0 } ||
+                    Options.IgnoredWindowTitleContains is { Count: > 0 })
+                    MacWindowMonitor.RequireAccessibility("Mouse foreground context");
+                var trackerMac = new MacInputEventTap((type, input) =>
+                {
+                    var point = MacInputEventTap.CGEventGetLocation(input);
+                    var delta = type == 22 ? MacInputEventTap.CGEventGetIntegerValueField(input, 11) : 0;
+                    if (type == 22 && delta == 0) delta = MacInputEventTap.CGEventGetIntegerValueField(input, 12);
+                    var clickCount = MacInputEventTap.CGEventGetIntegerValueField(input, 1);
+                    events.Writer.TryWrite(new MouseInput((int)type, point.X, point.Y, delta, 0, IntPtr.Zero, clickCount, DateTimeOffset.UtcNow));
+                });
                 ulong mask = 0;
                 if (Options.Clicks || Options.DoubleClicks) mask |= (1UL << 1) | (1UL << 3) | (1UL << 25);
                 if (Options.Movement) mask |= (1UL << 5) | (1UL << 6) | (1UL << 7) | (1UL << 27);

@@ -43,6 +43,7 @@ public sealed class ResearchProject
     public string ServerUrl { get; init; } = "";
     public int ServerPort { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
+    public Guid? SpecificationRevision { get; set; }
 
     public string CreatedDate => CreatedAt.ToLocalTime().ToString("yyyy-MM-dd");
     public string TimingLabel => TimingMode == "Weekly" ? "Weekly schedule" : $"{DurationMinutes} minutes";
