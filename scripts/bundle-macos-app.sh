@@ -39,7 +39,7 @@ iconset="$work/AppIcon.iconset"
 mkdir -p "$contents/MacOS" "$contents/Frameworks" "$contents/Resources" "$iconset"
 
 # Keep native libraries and resources in their standard bundle directories.
-# The .NET app host also needs to find them beside its executable.
+# .NET host versions look for the runtime beside the executable or the resolved managed assembly.
 shopt -s dotglob
 for item in "$publish_dir"/*; do
     name="${item##*/}"
@@ -53,8 +53,11 @@ for item in "$publish_dir"/*; do
     if [[ "$destination" != MacOS ]]; then
         ln -s "../$destination/$name" "$contents/MacOS/$name"
     fi
-    if [[ "$destination" == Frameworks ]] && ! codesign --verify "$bundled_item" 2>/dev/null; then
-        codesign --force --sign - "$bundled_item"
+    if [[ "$destination" == Frameworks ]]; then
+        ln -s "../Frameworks/$name" "$contents/Resources/$name"
+        if ! codesign --verify "$bundled_item" 2>/dev/null; then
+            codesign --force --sign - "$bundled_item"
+        fi
     fi
 done
 
