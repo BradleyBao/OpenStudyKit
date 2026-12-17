@@ -5,7 +5,7 @@ using OpenStudyKit.Collectors;
 
 namespace Participant;
 
-internal sealed class StudyCollection
+internal sealed class StudyCollection : IDisposable
 {
     private static readonly TimeSpan ScheduleCheckInterval = TimeSpan.FromMilliseconds(250);
     private readonly CancellationTokenSource _stop = new();
@@ -15,7 +15,7 @@ internal sealed class StudyCollection
         Completion = Task.Run(() => RunAsync(plan, directory, sessionId, acceptedAtUtc, report, _stop.Token));
     }
 
-    public Task<StudyEnd> Completion { get; }
+    public Task<(StudyEnd End, string Message)> Completion { get; }
 
     public void RequestStop()
     {
@@ -23,23 +23,15 @@ internal sealed class StudyCollection
             _stop.Cancel();
     }
 
-    public async Task StopAsync()
-    {
-        RequestStop();
-        await Completion.ConfigureAwait(false);
-        _stop.Dispose();
-    }
+    public void Dispose() => _stop.Dispose();
 
-    private static async Task<StudyEnd> RunAsync(StudyCollectionPlan plan, string directory, Guid sessionId, DateTimeOffset acceptedAtUtc,
+    private static async Task<(StudyEnd End, string Message)> RunAsync(StudyCollectionPlan plan, string directory, Guid sessionId, DateTimeOffset acceptedAtUtc,
         Action<string, bool> report, CancellationToken stop)
     {
         try
         {
             if (plan.Collectors.Count == 0)
-            {
-                report("Consent saved. This study does not collect activity.", false);
-                return StudyEnd.Completed;
-            }
+                return (StudyEnd.Completed, "Consent saved. This study does not collect activity.");
 
             Directory.CreateDirectory(directory);
             if (plan.Duration is { } duration)
@@ -53,8 +45,7 @@ internal sealed class StudyCollection
                         report, stop).ConfigureAwait(false);
                 }
                 stop.ThrowIfCancellationRequested();
-                report("Study complete. Recording has stopped.", false);
-                return StudyEnd.Completed;
+                return (StudyEnd.Completed, "Study complete. Recording has stopped.");
             }
 
             while (true)
@@ -74,13 +65,11 @@ internal sealed class StudyCollection
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
-            report("Study stopped. No activity is being recorded.", false);
-            return StudyEnd.Interrupted;
+            return (StudyEnd.Interrupted, "No activity is being recorded.");
         }
         catch (Exception error)
         {
-            report($"Study stopped: {error.Message}", false);
-            return StudyEnd.Failed;
+            return (StudyEnd.Failed, error.Message);
         }
     }
 

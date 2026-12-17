@@ -20,9 +20,11 @@ internal sealed class StudyWindow : Window
     private readonly Action _updateBackground;
     private readonly Action _quit;
     private StudyCollection? _collection;
-    private bool _endRequested;
+    private Task _collectionSettled = Task.CompletedTask;
+    private Action? _stopStudy;
+    private bool _shuttingDown;
 
-    public bool HasActiveStudy => _collection is not null;
+    public bool HasActiveStudy => _stopStudy is not null;
     public bool IsRecording { get; private set; }
     public event Action? StudyStateChanged;
 
@@ -74,10 +76,11 @@ internal sealed class StudyWindow : Window
         Text = text, FontSize = 22, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap
     });
 
-    private Button Button(string text, Action action)
+    private Button Button(string text, Action? action = null)
     {
         var button = new Button { Content = text, HorizontalAlignment = HorizontalAlignment.Left };
-        button.Click += (_, _) => action();
+        if (action is not null)
+            button.Click += (_, _) => action();
         _panel.Children.Add(button);
         return button;
     }
@@ -293,7 +296,7 @@ internal sealed class StudyWindow : Window
         var text = Field(study, mode == "Url" ? "ConsentUrl" : "ConsentText");
         var available = mode == "Text" && !string.IsNullOrWhiteSpace(text);
         if (plan.Collectors.Count > 0)
-            Label("Accepting starts the study and allows it to resume automatically when you reopen Participant or sign in again. Collection stays within the original duration or weekly schedule. Use Stop study to end participation and prevent automatic resumption.");
+            Label("Accepting starts the study and allows it to resume automatically when you reopen Participant or sign in again. A paused study needs you to choose Continue study. Collection stays within the original duration or weekly schedule. Use Stop study to end participation.");
         _panel.Children.Add(new SelectableTextBlock
         {
             Text = mode == "Pdf" ? "Save the signed consent PDF and read it before agreeing." : text,
@@ -370,50 +373,162 @@ internal sealed class StudyWindow : Window
         StartPage();
         Heading(Field(package.Study, "Title"));
         Label(resumed ? "Restored your active study using your saved consent." : "Your consent was saved locally.");
-        var status = new TextBlock { Text = "Preparing the study…", FontSize = 18, TextWrapping = TextWrapping.Wrap };
+        var status = new TextBlock { FontSize = 18, TextWrapping = TextWrapping.Wrap };
         _panel.Children.Add(status);
         if (plan.Collectors.Count > 0)
         {
-            Label("Closing this window keeps the study running. Quit Participant pauses it until you reopen the app. Use Stop study here or in the tray menu to end it.");
+            Label("Closing this window keeps the study running. Pause study keeps it paused until you choose Continue study. Stop study ends participation.");
             _panel.Children.Add(new SelectableTextBlock { Text = $"Study data folder: {directory}", TextWrapping = TextWrapping.Wrap });
         }
-        var stop = Button("Stop study", () => RequestStudyStop());
+        var pause = Button("Pause study");
+        var resume = Button("Continue study");
+        var stop = Button("Stop study", RequestStudyStop);
+        stop.IsVisible = plan.Collectors.Count > 0;
         var files = new StackPanel { Spacing = 8 };
         _panel.Children.Add(files);
         var back = Button("Open another study", ImportPage);
         back.IsEnabled = false;
-        _endRequested = false;
-        var collection = new StudyCollection(plan, directory, receipt.SessionId, receipt.AcceptedAtUtc, (message, recording) => Dispatcher.UIThread.Post(() =>
-        {
-            status.Text = message;
-            IsRecording = recording;
-            StudyStateChanged?.Invoke();
-        }));
-        _collection = collection;
+        var stopRequested = false;
+        string? pauseSaveError = null;
+        _stopStudy = stop.IsVisible ? Stop : null;
+        pause.Click += (_, _) => Pause();
+        resume.Click += (_, _) => Continue();
+
+        if (receipt.PauseReason is not null)
+            ShowPaused();
+        else
+            StartCollection();
         StudyStateChanged?.Invoke();
-        _ = ShowStudyCompleteAsync(collection, stop, back, files, status, directory, plan);
+
+        void StartCollection()
+        {
+            status.Text = "Preparing the study…";
+            pause.IsVisible = plan.Collectors.Count > 0;
+            pause.IsEnabled = true;
+            resume.IsVisible = false;
+            StudyCollection? collection = null;
+            collection = new StudyCollection(plan, directory, receipt.SessionId, receipt.AcceptedAtUtc, (message, recording) =>
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (_collection != collection || receipt.PauseReason is not null || stopRequested || _shuttingDown) return;
+                    status.Text = message;
+                    IsRecording = recording;
+                    StudyStateChanged?.Invoke();
+                }));
+            _collection = collection;
+            _collectionSettled = ObserveCollectionAsync(collection);
+        }
+
+        void Pause()
+        {
+            if (_collection is null || _shuttingDown || stopRequested || receipt.PauseReason is not null) return;
+            pause.IsEnabled = false;
+            status.Text = "Pausing study…";
+            _collection.RequestStop();
+            SavePause("No activity is being recorded.");
+        }
+
+        void SavePause(string reason)
+        {
+            receipt = receipt with { PauseReason = reason };
+            try
+            {
+                _enrollments.SaveReceipt(receipt);
+                pauseSaveError = null;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                pauseSaveError = error.Message;
+            }
+        }
+
+        void ShowPaused()
+        {
+            status.Text = $"Study paused. {receipt.PauseReason}";
+            if (pauseSaveError is not null)
+                status.Text += $"\nCould not save the pause for the next time Participant opens: {pauseSaveError}";
+            pause.IsVisible = false;
+            resume.IsVisible = true;
+        }
+
+        void Continue()
+        {
+            if (_collection is not null || _shuttingDown || stopRequested || receipt.PauseReason is null) return;
+            var resumedReceipt = receipt with { PauseReason = null };
+            try { _enrollments.SaveReceipt(resumedReceipt); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                status.Text = $"Study paused. {receipt.PauseReason}\nCould not continue: {error.Message}";
+                return;
+            }
+            receipt = resumedReceipt;
+            StartCollection();
+        }
+
+        void Stop()
+        {
+            if (_shuttingDown) return;
+            stopRequested = true;
+            pause.IsEnabled = resume.IsEnabled = stop.IsEnabled = false;
+            status.Text = "Stopping study…";
+            // Clear auto-resume immediately, and retry after cleanup if necessary.
+            if (_collection is null)
+                Finish("Study stopped. No activity is being recorded.");
+            else
+            {
+                _collection.RequestStop();
+                try { _enrollments.Clear(); }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+            }
+        }
+
+        async Task ObserveCollectionAsync(StudyCollection collection)
+        {
+            var (end, message) = await collection.Completion;
+            collection.Dispose();
+            _collection = null;
+            IsRecording = false;
+            if (stopRequested)
+                Finish("Study stopped. No activity is being recorded.");
+            else if (end == StudyEnd.Completed)
+                Finish(message);
+            else if (end == StudyEnd.Failed || receipt.PauseReason is not null)
+            {
+                if (end == StudyEnd.Failed)
+                    SavePause(message);
+                ShowPaused();
+                StudyStateChanged?.Invoke();
+            }
+        }
+
+        void Finish(string message)
+        {
+            pause.IsVisible = resume.IsVisible = false;
+            try { _enrollments.Clear(); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                status.Text = $"Recording has stopped, but the active study could not be cleared: {error.Message}";
+                stop.IsEnabled = true;
+                StudyStateChanged?.Invoke();
+                return;
+            }
+
+            status.Text = message;
+            _stopStudy = null;
+            stop.IsEnabled = false;
+            back.IsEnabled = true;
+            StudyStateChanged?.Invoke();
+            if (plan.Collectors.Count > 0)
+                ShowSavedFiles(files, directory, plan.Destination);
+        }
     }
 
-    private async Task ShowStudyCompleteAsync(StudyCollection collection, Button stop, Button back,
-        StackPanel files, TextBlock status, string directory, StudyCollectionPlan plan)
+    private void ShowSavedFiles(StackPanel files, string directory, string destination)
     {
-        var result = await collection.Completion;
-        if (result != StudyEnd.Interrupted || _endRequested)
-        {
-            try { _enrollments.Clear(); }
-            catch (Exception error) { status.Text = $"Recording has stopped, but the active study could not be cleared: {error.Message}"; }
-        }
-        _collection = null;
-        IsRecording = false;
-        stop.IsEnabled = false;
-        back.IsEnabled = true;
-        StudyStateChanged?.Invoke();
-        if (plan.Collectors.Count == 0) return;
-
         var fileStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
         try
         {
-            var pattern = plan.Destination == "Sqlite" ? "*.sqlite" : "*.csv";
+            var pattern = destination == "Sqlite" ? "*.sqlite" : "*.csv";
             var paths = Directory.Exists(directory) ? Directory.GetFiles(directory, pattern) : [];
             if (paths.Length == 0)
             {
@@ -449,20 +564,20 @@ internal sealed class StudyWindow : Window
         }
     }
 
-    public void RequestStudyStop()
+    public void RequestStudyStop() => _stopStudy?.Invoke();
+
+    public void RequestShutdown()
     {
-        if (_collection is null) return;
-        _endRequested = true;
-        try { _enrollments.Clear(); }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            // Retry and report the error, if it persists, when recording has stopped.
-        }
-        RequestStudyPause();
+        _shuttingDown = true;
+        _collection?.RequestStop();
     }
 
-    public void RequestStudyPause() => _collection?.RequestStop();
+    public Task ShutdownAsync()
+    {
+        RequestShutdown();
+        return _collectionSettled;
+    }
 
-    public Task PauseStudyAsync() => _collection?.StopAsync() ?? Task.CompletedTask;
+    public Task WaitForCollectionAsync() => _collection?.Completion ?? Task.CompletedTask;
 }
 

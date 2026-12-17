@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using Avalonia;
@@ -13,7 +14,8 @@ internal static class Program
     public static int Main(string[] args)
     {
         var preferences = new ParticipantPreferences(ParticipantPreferences.LocalDirectory);
-        if (args is [StartupRegistration.Argument] && !preferences.HasAccepted)
+        var launchedAtSignIn = args is [StartupRegistration.Argument];
+        if (launchedAtSignIn && !preferences.HasAccepted)
             return 0;
 
         var accountKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(preferences.DirectoryPath)));
@@ -21,6 +23,15 @@ internal static class Program
         if (!isFirstInstance) return 0;
         try
         {
+            if (OperatingSystem.IsMacOS() && !launchedAtSignIn && preferences.HasAccepted)
+            {
+                try { StartupRegistration.SetEnabled(true); }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    Trace.TraceWarning("Could not refresh Participant's launch-at-sign-in registration: {0}", error.Message);
+                }
+            }
+
             return AppBuilder.Configure(() => new ParticipantApp(preferences))
                 .UsePlatformDetect().StartWithClassicDesktopLifetime([]);
         }
@@ -45,7 +56,7 @@ internal sealed class ParticipantApp(ParticipantPreferences preferences) : Appli
                 if (quitting) return;
                 quitting = true;
                 if (window is not null)
-                    await window.PauseStudyAsync();
+                    await window.ShutdownAsync();
                 desktop.Shutdown();
             }
 
@@ -57,10 +68,11 @@ internal sealed class ParticipantApp(ParticipantPreferences preferences) : Appli
                 e.Cancel = true;
                 window.Hide();
             };
-            desktop.ShutdownRequested += (_, _) => window.RequestStudyPause();
+            desktop.ShutdownRequested += (_, _) => window.RequestShutdown();
             desktop.Exit += (_, _) =>
             {
-                window.PauseStudyAsync().GetAwaiter().GetResult();
+                window.RequestShutdown();
+                window.WaitForCollectionAsync().GetAwaiter().GetResult();
                 _tray?.Dispose();
             };
             UpdateTray(desktop, Quit);
