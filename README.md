@@ -26,7 +26,7 @@ Check your Operating System.
 9. Please read the aggreements carefully and continue
 10. Receive the `osk` file and four digit number from researchers and continue with the research
 
-#### MacOS x64 / arm64
+### MacOS x64 / arm64
 
 1. Go to [releases](https://github.com/BradleyBao/OpenStudyKit/releases)
 2. Choose the latest MacOS version (such as OpenStudyKit-participant-0.2.0-beta.2-osx-x64.zip (Mac Intel) or OpenStudyKit-participant-0.2.0-beta.2-osx-arm64.zip (Mac Silicon)) and download
