@@ -8,6 +8,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using OpenStudyKit;
 
 namespace Participant;
 
@@ -17,9 +18,11 @@ internal sealed class StudyWindow : Window
     private readonly ScrollViewer _scroll = new();
     private readonly StudyEnrollmentStore _enrollments;
     private readonly ParticipantPreferences _preferences;
+    private readonly string _participantId;
     private readonly Action _updateBackground;
     private readonly Action _quit;
     private StudyCollection? _collection;
+    private StudyQuestionnaire? _questionnaire;
     private Task _collectionSettled = Task.CompletedTask;
     private Action? _stopStudy;
     private bool _shuttingDown;
@@ -31,6 +34,7 @@ internal sealed class StudyWindow : Window
     public StudyWindow(ParticipantPreferences preferences, Action updateBackground, Action quit)
     {
         _preferences = preferences;
+        _participantId = ParticipantIdentity.LoadOrCreate(preferences.DirectoryPath);
         _enrollments = new StudyEnrollmentStore(preferences.DirectoryPath);
         _updateBackground = updateBackground;
         _quit = quit;
@@ -51,7 +55,15 @@ internal sealed class StudyWindow : Window
             Children =
             {
                 new Image { Source = logo, Width = 40, Height = 40 },
-                new TextBlock { Text = Title, FontSize = 17, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }
+                new StackPanel
+                {
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Children =
+                    {
+                        new TextBlock { Text = Title, FontSize = 17, FontWeight = FontWeight.SemiBold },
+                        new SelectableTextBlock { Text = $"Participant ID: {_participantId}" }
+                    }
+                }
             }
         };
         DockPanel.SetDock(header, Dock.Top);
@@ -234,6 +246,24 @@ internal sealed class StudyWindow : Window
 
         if (CollectorConsent.IsEnabled(study, "CollectTimer"))
             Label("Experiment timer: Records elapsed study time and observation timestamps. It does not monitor device activity and is covered by the research agreement.");
+        if (plan.Questionnaire is { } questionnaire)
+        {
+            Label(questionnaire.ExternalUrl is { } link
+                ? $"Questionnaire: {questionnaire.Title}. Answers are submitted to the external site ({link}). Participant saves your completion confirmation."
+                : $"Questionnaire: {questionnaire.Title} ({questionnaire.Questions.Count} questions). Submitted answers are saved locally with this study.");
+            Label($"Skip becomes available after {questionnaire.ActionDelaySeconds} seconds. For an external questionnaire, confirmation also requires waiting after opening the link.");
+            Label(questionnaire.Presentation switch
+            {
+                QuestionnairePresentation.SystemNotification => "Participant requests a system notification when the questionnaire is ready. You can also open it from Participant.",
+                QuestionnairePresentation.Window => "Participant automatically opens a questionnaire window over your current work.",
+                QuestionnairePresentation.FullScreen => "Participant automatically opens the questionnaire full screen. You can skip it or close the window.",
+                _ => "Participant shows its own notification so you can choose when to open the questionnaire."
+            });
+            if (questionnaire.IntervalMinutes > 0)
+                Label($"Participant shows a reminder every {questionnaire.IntervalMinutes} minutes of an active study session.");
+            if (questionnaire.ForegroundMinutes > 0)
+                Label($"Participant checks whether {questionnaire.ForegroundApp} is in the foreground and you are active. A reminder follows {questionnaire.ForegroundMinutes} continuous minutes. The trigger does not save application activity.");
+        }
 
         var destination = plan.Destination switch
         {
@@ -295,8 +325,10 @@ internal sealed class StudyWindow : Window
         var mode = Field(study, "ConsentMode");
         var text = Field(study, mode == "Url" ? "ConsentUrl" : "ConsentText");
         var available = mode == "Text" && !string.IsNullOrWhiteSpace(text);
-        if (plan.Collectors.Count > 0)
+        if (plan.HasWork)
             Label("Accepting starts the study and allows it to resume automatically when you reopen Participant or sign in again. A paused study needs you to choose Continue study. Collection stays within the original duration or weekly schedule. Use Stop study to end participation.");
+        if (plan.Questionnaire is not null)
+            Label("The study includes questionnaire prompts as described on the permissions page. You can close a questionnaire at any time or use Skip after the countdown.");
         _panel.Children.Add(new SelectableTextBlock
         {
             Text = mode == "Pdf" ? "Save the signed consent PDF and read it before agreeing." : text,
@@ -343,7 +375,7 @@ internal sealed class StudyWindow : Window
         confirmation = AddCheckBox("I have read and agree to the research agreement.");
         confirmation.IsEnabled = available;
         _panel.Children.Add(status);
-        agree = Button(plan.Collectors.Count == 0 ? "Agree and finish" : "Agree and start study", () =>
+        agree = Button(plan.HasWork ? "Agree and start study" : "Agree and finish", () =>
         {
             agree!.IsEnabled = false;
             try
@@ -352,7 +384,8 @@ internal sealed class StudyWindow : Window
                     throw new InvalidOperationException("Accept the software agreement before starting a study.");
                 var receipt = new StudyReceipt(package.Id, Guid.NewGuid(), package.Digest, package.SignerFingerprint,
                     DateTimeOffset.UtcNow, PermissionsAcknowledged: true, ConsentAccepted: true, _preferences.AgreementVersion,
-                    accepted, ResumeAtSignIn: plan.Collectors.Count > 0, PackageFingerprint: package.PackageFingerprint);
+                    accepted, ResumeAtSignIn: plan.HasWork, PackageFingerprint: package.PackageFingerprint,
+                    ParticipantId: _participantId);
                 _enrollments.Save(package, receipt);
                 CollectionPage(package, plan, receipt);
             }
@@ -375,7 +408,7 @@ internal sealed class StudyWindow : Window
         Label(resumed ? "Restored your active study using your saved consent." : "Your consent was saved locally.");
         var status = new TextBlock { FontSize = 18, TextWrapping = TextWrapping.Wrap };
         _panel.Children.Add(status);
-        if (plan.Collectors.Count > 0)
+        if (plan.HasWork)
         {
             Label("Closing this window keeps the study running. Pause study keeps it paused until you choose Continue study. Stop study ends participation.");
             _panel.Children.Add(new SelectableTextBlock { Text = $"Study data folder: {directory}", TextWrapping = TextWrapping.Wrap });
@@ -383,13 +416,21 @@ internal sealed class StudyWindow : Window
         var pause = Button("Pause study");
         var resume = Button("Continue study");
         var stop = Button("Stop study", RequestStudyStop);
-        stop.IsVisible = plan.Collectors.Count > 0;
+        stop.IsVisible = plan.HasWork;
         var files = new StackPanel { Spacing = 8 };
         _panel.Children.Add(files);
         var back = Button("Open another study", ImportPage);
         back.IsEnabled = false;
         var stopRequested = false;
         string? pauseSaveError = null;
+        var questionnaireStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        _panel.Children.Add(questionnaireStatus);
+        var pendingQuestionnaire = new Button { Content = "Open pending questionnaire", IsVisible = false };
+        _panel.Children.Add(pendingQuestionnaire);
+        var questionnaire = plan.Questionnaire is { } definition
+            ? new StudyQuestionnaire(definition, directory, receipt.SessionId, this, pendingQuestionnaire, CanPrompt, message => questionnaireStatus.Text = message)
+            : null;
+        _questionnaire = questionnaire;
         _stopStudy = stop.IsVisible ? Stop : null;
         pause.Click += (_, _) => Pause();
         resume.Click += (_, _) => Continue();
@@ -400,10 +441,16 @@ internal sealed class StudyWindow : Window
             StartCollection();
         StudyStateChanged?.Invoke();
 
+        bool CanPrompt() => !_shuttingDown && !stopRequested && receipt.PauseReason is null &&
+            _collection is { Completion.IsCompleted: false } &&
+            (plan.Duration is { } duration
+                ? DateTimeOffset.UtcNow < receipt.AcceptedAtUtc + duration
+                : plan.ActiveWindowEnd(DateTime.Now) is not null);
+
         void StartCollection()
         {
             status.Text = "Preparing the study…";
-            pause.IsVisible = plan.Collectors.Count > 0;
+            pause.IsVisible = plan.HasWork;
             pause.IsEnabled = true;
             resume.IsVisible = false;
             StudyCollection? collection = null;
@@ -412,7 +459,8 @@ internal sealed class StudyWindow : Window
                 {
                     if (_collection != collection || receipt.PauseReason is not null || stopRequested || _shuttingDown) return;
                     status.Text = message;
-                    IsRecording = recording;
+                    IsRecording = recording && plan.Collectors.Count > 0;
+                    questionnaire?.SetActive(recording);
                     StudyStateChanged?.Invoke();
                 }));
             _collection = collection;
@@ -424,6 +472,7 @@ internal sealed class StudyWindow : Window
             if (_collection is null || _shuttingDown || stopRequested || receipt.PauseReason is not null) return;
             pause.IsEnabled = false;
             status.Text = "Pausing study…";
+            questionnaire?.SetActive(false);
             _collection.RequestStop();
             SavePause("No activity is being recorded.");
         }
@@ -469,6 +518,7 @@ internal sealed class StudyWindow : Window
         {
             if (_shuttingDown) return;
             stopRequested = true;
+            questionnaire?.SetActive(false);
             pause.IsEnabled = resume.IsEnabled = stop.IsEnabled = false;
             status.Text = "Stopping study…";
             // Clear auto-resume immediately, and retry after cleanup if necessary.
@@ -486,6 +536,7 @@ internal sealed class StudyWindow : Window
         {
             var (end, message) = await collection.Completion;
             collection.Dispose();
+            questionnaire?.SetActive(false);
             _collection = null;
             IsRecording = false;
             if (stopRequested)
@@ -518,7 +569,7 @@ internal sealed class StudyWindow : Window
             stop.IsEnabled = false;
             back.IsEnabled = true;
             StudyStateChanged?.Invoke();
-            if (plan.Collectors.Count > 0)
+            if (plan.HasWork)
                 ShowSavedFiles(files, directory, plan.Destination);
         }
     }
@@ -529,7 +580,9 @@ internal sealed class StudyWindow : Window
         try
         {
             var pattern = destination == "Sqlite" ? "*.sqlite" : "*.csv";
-            var paths = Directory.Exists(directory) ? Directory.GetFiles(directory, pattern) : [];
+            var responses = Path.Combine(directory, "questionnaires");
+            var paths = (Directory.Exists(directory) ? Directory.GetFiles(directory, pattern) : [])
+                .Concat(Directory.Exists(responses) ? Directory.GetFiles(responses, "*.json") : []).ToArray();
             if (paths.Length == 0)
             {
                 fileStatus.Text = "No study data files were saved.";
@@ -569,6 +622,7 @@ internal sealed class StudyWindow : Window
     public void RequestShutdown()
     {
         _shuttingDown = true;
+        _questionnaire?.SetActive(false);
         _collection?.RequestStop();
     }
 

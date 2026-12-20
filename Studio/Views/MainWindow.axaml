@@ -264,6 +264,53 @@
                                 <CheckBox Content="Precise logging (high risk)" IsChecked="{Binding KeyboardPreciseLogging}"/>
                             </StackPanel>
                             <CheckBox IsChecked="{Binding CollectTimer}" Content="Experiment timer - elapsed time"/>
+                            <CheckBox IsChecked="{Binding QuestionnaireEnabled}" Content="Include a questionnaire"/>
+                            <StackPanel IsVisible="{Binding QuestionnaireEnabled}" Spacing="8">
+                                <TextBox Text="{Binding QuestionnaireTitle}" PlaceholderText="Questionnaire title" MaxLength="120"/>
+                                <TextBlock Text="Questionnaire presentation" Classes="label"/>
+                                <ComboBox SelectedIndex="{Binding QuestionnairePresentationIndex}">
+                                    <ComboBoxItem Content="Participant notification"/>
+                                    <ComboBoxItem Content="System notification"/>
+                                    <ComboBoxItem Content="Open questionnaire window"/>
+                                    <ComboBoxItem Content="Open questionnaire full screen"/>
+                                </ComboBox>
+                                <TextBlock Text="Notifications let participants choose when to open the form. Automatically opening a window or going full screen can interrupt their work." Classes="muted" TextWrapping="Wrap"/>
+                                <CheckBox IsChecked="{Binding QuestionnaireUsesLink}" Content="Use an external questionnaire link"/>
+                                <TextBox IsVisible="{Binding QuestionnaireUsesLink}" Text="{Binding QuestionnaireLink}" PlaceholderText="https://example.org/survey" MaxLength="2048"/>
+                                <TextBlock Text="Skip / confirmation countdown (seconds)" Classes="label"/>
+                                <NumericUpDown Value="{Binding QuestionnaireActionDelay}" Minimum="1" Maximum="30"/>
+                                <CheckBox IsVisible="{Binding !QuestionnaireUsesLink}" IsChecked="{Binding QuestionnaireRandomOrder}" Content="Randomize question order for each reminder"/>
+                                <TextBlock Text="Repeat every (minutes; 0 = off; 60 = one hour)" Classes="label"/>
+                                <NumericUpDown Value="{Binding QuestionnaireInterval}" Minimum="0" Maximum="10080"/>
+                                <TextBlock Text="Remind after actively using this foreground application" Classes="label"/>
+                                <TextBox Text="{Binding QuestionnaireApp}" PlaceholderText="Process name or macOS bundle ID" MaxLength="120"/>
+                                <NumericUpDown Value="{Binding QuestionnaireAppMinutes}" Minimum="0" Maximum="10080"/>
+                                <TextBlock Text="Foreground minutes; leave the application and time empty/zero to disable." Classes="muted" TextWrapping="Wrap"/>
+                                <TextBlock Text="Snooze duration (minutes; 0 = off)" Classes="label"/>
+                                <NumericUpDown Value="{Binding QuestionnaireSnooze}" Minimum="0" Maximum="120"/>
+                                <ItemsControl IsVisible="{Binding !QuestionnaireUsesLink}" ItemsSource="{Binding QuestionnaireQuestions}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:QuestionnaireQuestionEditor">
+                                            <StackPanel Spacing="6" Margin="0,8">
+                                                <TextBox Text="{Binding Prompt}" PlaceholderText="Question or instruction" MaxLength="500" TextWrapping="Wrap"/>
+                                                <CheckBox IsChecked="{Binding IsRequired}" Content="Required answer"/>
+                                                <TextBox Text="{Binding Choices}" PlaceholderText="One choice per line; leave blank for a text answer" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="65"/>
+                                                <TextBlock Text="Attention check: correct option number (0 = off)" Classes="label" TextWrapping="Wrap"/>
+                                                <NumericUpDown Value="{Binding AttentionAnswer}" Minimum="0" Maximum="12"/>
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <Button Content="Move up" Classes="secondary"
+                                                            Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).MoveQuestionUpCommand}"
+                                                            CommandParameter="{Binding}"/>
+                                                    <Button Content="Remove question" Classes="secondary"
+                                                            Command="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).RemoveQuestionCommand}"
+                                                            CommandParameter="{Binding}"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button IsVisible="{Binding !QuestionnaireUsesLink}" Content="Add question" Classes="secondary" Command="{Binding AddQuestionCommand}"/>
+                            </StackPanel>
                         </StackPanel>
 
                         <StackPanel IsVisible="{Binding IsStorageStep}" Spacing="12" Width="420">
@@ -368,6 +415,7 @@
                                     <TextBlock Text="Include empty intervals" IsVisible="{Binding IncludeEmptyKeyboardIntervals}" Classes="muted"/>
                                 </StackPanel>
                                 <TextBlock Text="Experiment timer" IsVisible="{Binding CollectTimer}"/>
+                                <TextBlock Text="{Binding QuestionnaireTitle, StringFormat='Questionnaire: {0}'}" IsVisible="{Binding QuestionnaireEnabled}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <TextBlock Text="Data storage" Classes="label"/><TextBlock Text="{Binding StorageSummary}" TextWrapping="Wrap"/>
                             <TextBlock Text="Consent" Classes="label"/><TextBlock Text="{Binding ConsentSummary}" TextWrapping="Wrap"/>

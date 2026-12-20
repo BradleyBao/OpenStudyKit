@@ -290,6 +290,7 @@ public partial class MainViewModel : ViewModelBase
         IsProjectCreated = false;
         CreatedProject = null;
         CollectWindowActivity = CollectMouseActivity = CollectIdleActivity = CollectKeyboardMetadata = CollectTimer = false;
+        LoadQuestionnaire(null);
         RecordSessionLock = RecordSystemSleep = false;
         IdleThresholdSeconds = IdleActivityCollector.DefaultThresholdSeconds;
         KeyboardIntervalSeconds = 5;
@@ -420,6 +421,7 @@ public partial class MainViewModel : ViewModelBase
                 IdleThresholdSeconds = CollectIdleActivity
                     ? (int)IdleThresholdSeconds!.Value : IdleActivityCollector.DefaultThresholdSeconds,
                 CollectTimer = CollectTimer,
+                Questionnaire = BuildQuestionnaire(),
                 DataDestination = DataDestinationIndex switch { 1 => "Sqlite", 2 => "Remote", _ => "Csv" },
                 DatabaseApiUrl = IsRemoteDestination ? DatabaseApiUrl.Trim() : "",
                 DatabasePort = IsRemoteDestination ? (int)DatabasePort : 0,
@@ -515,6 +517,7 @@ public partial class MainViewModel : ViewModelBase
                 => "Select at least one mouse event type.",
             4 when CollectWindowActivity && !BuildWindowConfiguration().HasEventType
                 => "Select at least one window event type.",
+            4 => QuestionnaireValidationError(),
             5 when IsRemoteDestination && !IsValidEndpoint(DatabaseApiUrl, DatabasePort)
                 => "Enter a valid HTTPS database API URL and port (1-65535).",
             6 when IsTextConsent && string.IsNullOrWhiteSpace(ConsentText) => "Enter consent text.",

@@ -62,6 +62,7 @@ public partial class MainViewModel
                 IncludeEmptyKeyboardIntervals = IncludeEmptyKeyboardIntervals,
                 KeyboardPreciseLogging = KeyboardPreciseLogging,
                 CollectTimer = CollectTimer,
+                Questionnaire = BuildQuestionnaire(),
                 UseOpenStudyKitServer = UseOpenStudyKitServer,
                 WindowOptions = AllWindowOptions.ToDictionary(option => option.Id, option => option.IsEnabled),
                 MouseOptions = AllMouseOptions.ToDictionary(option => option.Id, option => option.IsEnabled),
@@ -136,6 +137,7 @@ public partial class MainViewModel
             IncludeEmptyKeyboardIntervals = project.IncludeEmptyKeyboardIntervals,
             KeyboardPreciseLogging = project.KeyboardPreciseLogging,
             CollectTimer = project.CollectTimer,
+            Questionnaire = project.Questionnaire,
             DataDestinationIndex = project.DataDestination switch { "Sqlite" => 1, "Remote" => 2, _ => 0 },
             DatabaseApiUrl = project.DatabaseApiUrl,
             DatabasePort = project.DatabasePort == 0 ? 443 : project.DatabasePort,
@@ -191,6 +193,7 @@ public partial class MainViewModel
         IncludeEmptyKeyboardIntervals = draft.IncludeEmptyKeyboardIntervals;
         KeyboardPreciseLogging = draft.KeyboardPreciseLogging;
         CollectTimer = draft.CollectTimer;
+        LoadQuestionnaire(draft.Questionnaire);
         UseOpenStudyKitServer = draft.UseOpenStudyKitServer;
         foreach (var option in AllWindowOptions)
             if (draft.WindowOptions.TryGetValue(option.Id, out var enabled)) option.IsEnabled = enabled;

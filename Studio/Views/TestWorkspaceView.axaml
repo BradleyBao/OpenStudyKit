@@ -62,6 +62,10 @@
                                 <TextBlock Text="MOUSE OPTIONS" Classes="testLabel"/>
                                 <TextBlock Text="{Binding MouseOptionsSummary}" Classes="testValue" TextWrapping="Wrap"/>
                             </StackPanel>
+                            <StackPanel Spacing="5" IsVisible="{Binding HasQuestionnaire}">
+                                <TextBlock Text="QUESTIONNAIRE" Classes="testLabel"/>
+                                <TextBlock Text="{Binding QuestionnaireSummary}" Classes="testValue" TextWrapping="Wrap"/>
+                            </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>

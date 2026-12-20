@@ -12,6 +12,10 @@
     <ProjectReference Include="..\Collectors\Collectors.csproj" />
     <Folder Include="Models\" />
     <Compile Include="../Shared/StudySignature.cs" Link="StudySignature.cs" />
+    <Compile Include="../Shared/QuestionnaireDefinition.cs" Link="QuestionnaireDefinition.cs" />
+    <Compile Include="../Participant/StudyQuestionnaire.cs" Link="QuestionnairePreview/StudyQuestionnaire.cs" />
+    <Compile Include="../Participant/QuestionnaireReminder.cs" Link="QuestionnairePreview/QuestionnaireReminder.cs" />
+    <Compile Include="../Participant/QuestionnaireSystemNotification.cs" Link="QuestionnairePreview/QuestionnaireSystemNotification.cs" />
     <AvaloniaResource Include="Assets\**" />
   </ItemGroup>
 

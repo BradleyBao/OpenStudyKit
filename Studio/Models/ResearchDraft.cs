@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenStudyKit;
 
 namespace Studio.Models;
 
@@ -39,6 +40,7 @@ public sealed class ResearchDraft
     public bool IncludeEmptyKeyboardIntervals { get; init; }
     public bool KeyboardPreciseLogging { get; init; }
     public bool CollectTimer { get; init; }
+    public QuestionnaireDefinition? Questionnaire { get; init; }
     public bool UseOpenStudyKitServer { get; init; }
     public Dictionary<string, bool> WindowOptions { get; init; } = [];
     public Dictionary<string, bool> MouseOptions { get; init; } = [];

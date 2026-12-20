@@ -86,4 +86,4 @@ internal sealed class StudyEnrollmentStore(string directory)
 internal sealed record StudyReceipt(Guid StudyId, Guid SessionId, string PackageDigest, string SignerFingerprint,
     DateTimeOffset AcceptedAtUtc, bool PermissionsAcknowledged, bool ConsentAccepted, string SoftwareAgreementVersion,
     IReadOnlyList<CollectorConsentAcceptance> CollectorAgreements, bool ResumeAtSignIn, string? PackageFingerprint = null,
-    string? PauseReason = null);
+    string? PauseReason = null, string? ParticipantId = null);

@@ -206,7 +206,7 @@ public sealed class IdleActivityCollector : CollectorBase
         finally { IsRunning = false; }
     }
 
-    private static double? ReadIdleSeconds()
+    internal static double? ReadIdleSeconds()
     {
         if (OperatingSystem.IsMacOS()) return MacSessionNotifications.IdleSeconds();
 

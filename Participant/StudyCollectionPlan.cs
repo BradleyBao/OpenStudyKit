@@ -1,12 +1,15 @@
 using System.Text.Json;
+using OpenStudyKit;
 using OpenStudyKit.Collectors;
 
 namespace Participant;
 
 internal sealed record StudyCollectionPlan(
     string Destination, TimeSpan? Duration, IReadOnlyList<StudySchedule> Schedule,
-    IReadOnlyList<Func<ICollector>> Collectors)
+    IReadOnlyList<Func<ICollector>> Collectors, QuestionnaireDefinition? Questionnaire = null)
 {
+    public bool HasWork => Collectors.Count > 0 || Questionnaire is not null;
+
     public static StudyCollectionPlan FromStudy(JsonElement study)
     {
         bool Enabled(string property) => CollectorConsent.IsEnabled(study, property);
@@ -48,8 +51,12 @@ internal sealed record StudyCollectionPlan(
         if (Enabled("CollectTimer"))
             collectors.Add(() => new TimerCollector());
 
+        var questionnaire = study.TryGetProperty("Questionnaire", out var definition)
+            ? definition.Deserialize<QuestionnaireDefinition>() : null;
+        questionnaire?.Validate();
+
         var destination = Text("DataDestination") ?? "Csv";
-        if (collectors.Count == 0)
+        if (collectors.Count == 0 && questionnaire is null)
             return new StudyCollectionPlan(destination, null, [], collectors);
         if (destination is not ("Csv" or "Sqlite"))
             throw new InvalidDataException("This study requires an unsupported data destination. Ask the researcher for a study configured for local CSV or SQLite storage.");
@@ -61,13 +68,13 @@ internal sealed record StudyCollectionPlan(
                     slot.StartTime < TimeSpan.Zero || slot.EndTime >= TimeSpan.FromDays(1) || slot.EndTime <= slot.StartTime) ||
                 schedule.Select(slot => slot.Day).Distinct().Count() != schedule.Length)
                 throw new InvalidDataException("The study has an invalid weekly schedule.");
-            return new StudyCollectionPlan(destination, null, schedule, collectors);
+            return new StudyCollectionPlan(destination, null, schedule, collectors, questionnaire);
         }
 
         var minutes = Number("DurationMinutes", 0);
         if (Text("TimingMode") is not (null or "Duration") || minutes < 1)
             throw new InvalidDataException("The study must specify a positive collection duration or a valid weekly schedule.");
-        return new StudyCollectionPlan(destination, TimeSpan.FromMinutes(minutes), [], collectors);
+        return new StudyCollectionPlan(destination, TimeSpan.FromMinutes(minutes), [], collectors, questionnaire);
     }
 
     public DateTime? ActiveWindowEnd(DateTime localTime)

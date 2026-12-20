@@ -30,7 +30,7 @@ internal sealed class StudyCollection : IDisposable
     {
         try
         {
-            if (plan.Collectors.Count == 0)
+            if (!plan.HasWork)
                 return (StudyEnd.Completed, "Consent saved. This study does not collect activity.");
 
             Directory.CreateDirectory(directory);
@@ -76,6 +76,14 @@ internal sealed class StudyCollection : IDisposable
     private static async Task RecordAsync(StudyCollectionPlan plan, string directory, Guid sessionId, Func<bool> isInSession,
         Action<string, bool> report, CancellationToken stop)
     {
+        if (plan.Collectors.Count == 0)
+        {
+            report("Questionnaire reminders are active.", true);
+            while (isInSession())
+                await Task.Delay(ScheduleCheckInterval, stop).ConfigureAwait(false);
+            return;
+        }
+
         report("Starting study collectors…", false);
         var useSqlite = plan.Destination == "Sqlite";
         var path = Path.Combine(directory, useSqlite ? $"{Guid.NewGuid():N}.sqlite" : "events.csv");

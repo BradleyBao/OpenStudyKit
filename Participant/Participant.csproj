@@ -12,6 +12,7 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
     <ProjectReference Include="../Collectors/Collectors.csproj" />
     <Compile Include="../Shared/StudySignature.cs" Link="StudySignature.cs" />
+    <Compile Include="../Shared/QuestionnaireDefinition.cs" Link="QuestionnaireDefinition.cs" />
     <AvaloniaResource Include="Assets/*.ico;Assets/*.png" />
     <AvaloniaResource Include="Consent/*.txt" />
     <EmbeddedResource Include="Agreement/software-agreement.txt" LogicalName="Participant.SoftwareAgreement" />

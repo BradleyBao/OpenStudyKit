@@ -210,6 +210,24 @@ internal sealed class MacWindowMonitor(WindowCollectionOptions options) : IWindo
         return (name, ReadString(title.Value));
     }
 
+    internal static bool IsForegroundApplication(string expected)
+    {
+        _ = AppKitHandle.Value;
+        var pool = objc_autoreleasePoolPush();
+        try
+        {
+            var workspace = Send(objc_getClass("NSWorkspace"), sel_registerName("sharedWorkspace"));
+            var app = Send(workspace, sel_registerName("frontmostApplication"));
+            if (app == 0) return false;
+            var identifier = Send(app, sel_registerName("bundleIdentifier"));
+            var bundleId = Marshal.PtrToStringUTF8(Send(identifier, sel_registerName("UTF8String")));
+            var pid = SendInt(app, sel_registerName("processIdentifier"));
+            return string.Equals(expected, bundleId, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(expected, ProcessName(pid), StringComparison.OrdinalIgnoreCase);
+        }
+        finally { objc_autoreleasePoolPop(pool); }
+    }
+
     private WindowInfo ReadInfo(nint window, int pid)
     {
         string? title = null;

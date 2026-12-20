@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using OpenStudyKit.Collectors;
+using OpenStudyKit;
+using System.Text.Json.Serialization;
 
 namespace Studio.Models;
 
@@ -31,6 +33,8 @@ public sealed class ResearchProject
     public string[] KeyboardSelectedKeys { get; init; } = [];
     public bool KeyboardPreciseLogging { get; init; }
     public bool CollectTimer { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public QuestionnaireDefinition? Questionnaire { get; init; }
     public string DataDestination { get; init; } = "Csv";
     public string DatabaseApiUrl { get; init; } = "";
     public int DatabasePort { get; init; }

@@ -89,6 +89,17 @@ public partial class TestWorkspaceViewModel : ViewModelBase
     };
     public string ConsentPreview => Project.ConsentMode == "Text"
         ? Project.ConsentText : ConsentDetail;
+    public bool HasQuestionnaire => Project.Questionnaire is not null;
+    public string QuestionnaireSummary => Project.Questionnaire is { } questionnaire
+        ? $"{questionnaire.Title} · {(questionnaire.ExternalUrl is null ? $"{questionnaire.Questions.Count} questions" : "External link")} · {PresentationLabel((int)questionnaire.Presentation)}" : "";
+
+    private static string PresentationLabel(int presentation) => presentation switch
+    {
+        1 => "System notification",
+        2 => "Questionnaire window",
+        3 => "Full screen",
+        _ => "Participant notification"
+    };
     public string CollectorSummary => SelectedCollectors(Project) is { Count: > 0 } collectors
             ? string.Join(", ", collectors) : "No collectors selected";
     public string MouseOptionsSummary => !Project.CollectMouseActivity ? "" : string.Join(" · ", new[]

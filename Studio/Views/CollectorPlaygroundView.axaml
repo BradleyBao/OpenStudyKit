@@ -26,6 +26,21 @@
             </Grid.ColumnDefinitions>
             <ScrollViewer>
                 <StackPanel Spacing="0">
+                    <StackPanel Spacing="8" Margin="0,0,0,16">
+                        <TextBlock Text="Questionnaire simulator" Classes="h2"/>
+                        <ComboBox x:Name="PreviewPresentation" SelectedIndex="0" HorizontalAlignment="Stretch" AutomationProperties.Name="Questionnaire presentation">
+                            <ComboBoxItem Content="Participant notification"/>
+                            <ComboBoxItem Content="System notification"/>
+                            <ComboBoxItem Content="Open questionnaire window"/>
+                            <ComboBoxItem Content="Open questionnaire full screen"/>
+                        </ComboBox>
+                        <TextBox x:Name="PreviewQuestionnaireLink" PlaceholderText="Optional HTTPS link for preview" MaxLength="2048"/>
+                        <WrapPanel>
+                            <Button Content="Push sample questionnaire" Click="PushQuestionnaire" Classes="secondary" Margin="0,0,8,4"/>
+                            <Button x:Name="OpenPendingPreview" Content="Open pending questionnaire" IsVisible="False" Classes="secondary"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="PreviewStatus" TextWrapping="Wrap" Classes="muted"/>
+                    </StackPanel>
                     <Grid ColumnDefinitions="*,130" Margin="0,0,0,10">
                         <TextBlock Text="COLLECTORS" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource MutedTextBrush}"/>
                         <TextBlock Grid.Column="1" Text="STATUS" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource MutedTextBrush}"/>
