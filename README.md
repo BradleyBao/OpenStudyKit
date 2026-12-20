@@ -41,7 +41,7 @@ Two relevant permissions need to be granted under System Settings -> Privacy & S
 
 - Input Monitoring: lets the collector observe keyboard and mouse events while other apps are active.
 - Accessibility: lets the collector use macOS accessibility APIs or intercept and modify input events.
-  
+
 Please click `+` to add Participant.app to the whitelist
 
 ## Collectors
