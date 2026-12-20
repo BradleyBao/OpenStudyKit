@@ -91,17 +91,17 @@ internal sealed class ParticipantApp(ParticipantPreferences preferences) : Appli
             window.Show();
             window.Activate();
         };
-        var stop = new NativeMenuItem("Stop study") { IsEnabled = window.HasActiveStudy };
-        stop.Click += (_, _) => window.RequestStudyStop();
+        var pause = new NativeMenuItem("Pause study") { IsEnabled = window.CanPauseStudy };
+        pause.Click += (_, _) => window.RequestStudyPause();
         var quit = new NativeMenuItem("Quit Participant");
         quit.Click += (_, _) => quitApp();
         menu.Items.Add(show);
-        menu.Items.Add(stop);
+        menu.Items.Add(pause);
         menu.Items.Add(quit);
         _tray = new TrayIcon { Icon = window.Icon, ToolTipText = "OpenStudyKit Participant", Menu = menu };
         window.StudyStateChanged += () =>
         {
-            stop.IsEnabled = window.HasActiveStudy;
+            pause.IsEnabled = window.CanPauseStudy;
             _tray.ToolTipText = window.IsRecording
                 ? "OpenStudyKit Participant — recording study activity"
                 : "OpenStudyKit Participant";

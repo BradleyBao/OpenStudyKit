@@ -25,9 +25,11 @@ internal sealed class StudyWindow : Window
     private StudyQuestionnaire? _questionnaire;
     private Task _collectionSettled = Task.CompletedTask;
     private Action? _stopStudy;
+    private Action? _pauseStudy;
     private bool _shuttingDown;
 
     public bool HasActiveStudy => _stopStudy is not null;
+    public bool CanPauseStudy => _pauseStudy is not null;
     public bool IsRecording { get; private set; }
     public event Action? StudyStateChanged;
 
@@ -415,7 +417,10 @@ internal sealed class StudyWindow : Window
         }
         var pause = Button("Pause study");
         var resume = Button("Continue study");
-        var stop = Button("Stop study", RequestStudyStop);
+        var stop = Button("Stop study");
+        stop.Background = Brushes.Firebrick;
+        stop.Foreground = Brushes.White;
+        stop.Click += async (_, _) => await ConfirmStudyStopAsync(stop);
         stop.IsVisible = plan.HasWork;
         var files = new StackPanel { Spacing = 8 };
         _panel.Children.Add(files);
@@ -464,6 +469,8 @@ internal sealed class StudyWindow : Window
                     StudyStateChanged?.Invoke();
                 }));
             _collection = collection;
+            _pauseStudy = Pause;
+            StudyStateChanged?.Invoke();
             _collectionSettled = ObserveCollectionAsync(collection);
         }
 
@@ -471,10 +478,12 @@ internal sealed class StudyWindow : Window
         {
             if (_collection is null || _shuttingDown || stopRequested || receipt.PauseReason is not null) return;
             pause.IsEnabled = false;
+            _pauseStudy = null;
             status.Text = "Pausing study…";
             questionnaire?.SetActive(false);
             _collection.RequestStop();
             SavePause("No activity is being recorded.");
+            StudyStateChanged?.Invoke();
         }
 
         void SavePause(string reason)
@@ -518,6 +527,8 @@ internal sealed class StudyWindow : Window
         {
             if (_shuttingDown) return;
             stopRequested = true;
+            _pauseStudy = null;
+            StudyStateChanged?.Invoke();
             questionnaire?.SetActive(false);
             pause.IsEnabled = resume.IsEnabled = stop.IsEnabled = false;
             status.Text = "Stopping study…";
@@ -538,6 +549,7 @@ internal sealed class StudyWindow : Window
             collection.Dispose();
             questionnaire?.SetActive(false);
             _collection = null;
+            _pauseStudy = null;
             IsRecording = false;
             if (stopRequested)
                 Finish("Study stopped. No activity is being recorded.");
@@ -617,7 +629,53 @@ internal sealed class StudyWindow : Window
         }
     }
 
-    public void RequestStudyStop() => _stopStudy?.Invoke();
+    public void RequestStudyPause() => _pauseStudy?.Invoke();
+
+    private async Task ConfirmStudyStopAsync(Button stop)
+    {
+        var stopStudy = _stopStudy;
+        if (stopStudy is null || _shuttingDown) return;
+
+        var cancel = new Button { Content = "Cancel", IsCancel = true };
+        var confirm = new Button { Content = "Stop study", Background = Brushes.Firebrick, Foreground = Brushes.White };
+        var dialog = new Window
+        {
+            Title = "Stop study permanently?",
+            Width = 440,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = new StackPanel
+            {
+                Margin = new Thickness(24),
+                Spacing = 16,
+                Children =
+                {
+                    new TextBlock
+                    {
+                        Text = "Stopping permanently ends your participation in this study. You cannot resume it after stopping. If you want to continue later, choose Cancel, then Pause study.",
+                        TextWrapping = TextWrapping.Wrap
+                    },
+                    new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { cancel, confirm } }
+                }
+            }
+        };
+        cancel.Click += (_, _) => dialog.Close(false);
+        confirm.Click += (_, _) => dialog.Close(true);
+        dialog.Opened += (_, _) => cancel.Focus();
+        stop.IsEnabled = false;
+        try
+        {
+            if (await dialog.ShowDialog<bool>(this) && ReferenceEquals(_stopStudy, stopStudy) && !_shuttingDown)
+                stopStudy();
+            else if (ReferenceEquals(_stopStudy, stopStudy) && !_shuttingDown)
+                stop.IsEnabled = true;
+        }
+        finally
+        {
+            if (dialog.IsVisible) dialog.Close();
+        }
+    }
 
     public void RequestShutdown()
     {
