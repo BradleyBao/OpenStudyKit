@@ -427,14 +427,16 @@
                             <TextBlock Text="Ready to save" Classes="h2" IsVisible="{Binding IsCreateVisible}"/>
                             <TextBlock Text="Save the project configuration." TextWrapping="Wrap" IsVisible="{Binding IsCreateVisible}"/>
                             <TextBlock Text="Project saved" Classes="h2" IsVisible="{Binding IsProjectCreated}"/>
-                            <CheckBox Content="Require a four-digit code on import" IsChecked="{Binding RequireVerificationCode}" IsVisible="{Binding IsExportVisible}"/>
+                             <CheckBox Content="Require a four-digit code on import" IsChecked="{Binding RequireVerificationCode}" IsVisible="{Binding IsExportVisible}"/>
+                             <TextBox Text="{Binding RevisionNotes}" PlaceholderText="Revision notes for participants (optional)" MaxLength="2000"
+                                      AcceptsReturn="True" TextWrapping="Wrap" IsVisible="{Binding IsExportVisible}"/>
                             <TextBlock Text="Export a signed .osk package for offline use." TextWrapping="Wrap" IsVisible="{Binding IsExportVisible}"/>
                             <TextBlock Text="Server sharing and remote monitoring are planned but not yet implemented." TextWrapping="Wrap" IsVisible="{Binding UseOpenStudyKitServer}"/>
                             <TextBlock Text="Complete your study's ethics review before distributing it to participants." Classes="muted" TextWrapping="Wrap"/>
                         </StackPanel>
 
                         <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource ErrorBrush}" Width="420" TextWrapping="Wrap"/>
-                        <TextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource AccentBrush}" Width="420" TextWrapping="Wrap"/>
+                         <SelectableTextBlock Text="{Binding StatusMessage}" Foreground="{DynamicResource AccentBrush}" Width="420" TextWrapping="Wrap"/>
                     </StackPanel>
                 </ScrollViewer>
                 <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*,Auto,Auto" Margin="0,22,0,0" ColumnSpacing="8">

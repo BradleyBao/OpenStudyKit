@@ -8,6 +8,7 @@ namespace Participant;
 internal static class StartupRegistration
 {
     public const string Argument = "--sign-in";
+    public const string RefreshArgument = "--refresh-startup";
     private const string Name = "org.openstudykit.participant";
 
     public static bool IsSupported => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();

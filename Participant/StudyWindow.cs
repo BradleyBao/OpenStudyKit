@@ -12,7 +12,7 @@ using OpenStudyKit;
 
 namespace Participant;
 
-internal sealed class StudyWindow : Window
+internal sealed partial class StudyWindow : Window
 {
     private readonly StackPanel _panel = new() { Margin = new Thickness(24), Spacing = 12 };
     private readonly ScrollViewer _scroll = new();
@@ -233,6 +233,7 @@ internal sealed class StudyWindow : Window
         var study = package.Study;
         StartPage();
         Heading(Field(study, "Title"));
+        Label(RevisionLabel(package));
         Label(Field(study, "Description"));
         Label($"Researcher: {Field(study, "Researcher")} · {Field(study, "Contact")}");
         Heading("Study data and permissions");
@@ -387,7 +388,7 @@ internal sealed class StudyWindow : Window
                 var receipt = new StudyReceipt(package.Id, Guid.NewGuid(), package.Digest, package.SignerFingerprint,
                     DateTimeOffset.UtcNow, PermissionsAcknowledged: true, ConsentAccepted: true, _preferences.AgreementVersion,
                     accepted, ResumeAtSignIn: plan.HasWork, PackageFingerprint: package.PackageFingerprint,
-                    ParticipantId: _participantId);
+                    ParticipantId: _participantId, RevisionNumber: package.Revision?.Number);
                 _enrollments.Save(package, receipt);
                 CollectionPage(package, plan, receipt);
             }
@@ -402,18 +403,22 @@ internal sealed class StudyWindow : Window
         Button("Decline", ImportPage);
     }
 
-    private void CollectionPage(SignedStudy package, StudyCollectionPlan plan, StudyReceipt receipt, bool resumed = false)
+    private void CollectionPage(SignedStudy package, StudyCollectionPlan plan, StudyReceipt receipt, bool resumed = false, bool updated = false)
     {
-        var directory = _enrollments.DataDirectory(package, receipt.SessionId, plan.Destination);
+        var directory = _enrollments.DataDirectory(package, receipt, plan.Destination);
         StartPage();
         Heading(Field(package.Study, "Title"));
-        Label(resumed ? "Restored your active study using your saved consent." : "Your consent was saved locally.");
+        Label(RevisionLabel(package));
+        Label(updated ? "The revision was applied to your existing study." :
+            resumed ? "Restored your active study using your saved consent." : "Your consent was saved locally.");
         var status = new TextBlock { FontSize = 18, TextWrapping = TextWrapping.Wrap };
         _panel.Children.Add(status);
         if (plan.HasWork)
         {
             Label("Closing this window keeps the study running. Pause study keeps it paused until you choose Continue study. Stop study ends participation.");
             _panel.Children.Add(new SelectableTextBlock { Text = $"Study data folder: {directory}", TextWrapping = TextWrapping.Wrap });
+            if (receipt.PreviousReceiptId is not null)
+                Label("Data recorded under previous revisions remains in its original folders.");
         }
         var pause = Button("Pause study");
         var resume = Button("Continue study");
@@ -422,11 +427,17 @@ internal sealed class StudyWindow : Window
         stop.Foreground = Brushes.White;
         stop.Click += async (_, _) => await ConfirmStudyStopAsync(stop);
         stop.IsVisible = plan.HasWork;
+        var update = Button("Review study update");
+        update.IsVisible = plan.HasWork;
+        var updateStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        _panel.Children.Add(updateStatus);
         var files = new StackPanel { Spacing = 8 };
         _panel.Children.Add(files);
         var back = Button("Open another study", ImportPage);
         back.IsEnabled = false;
         var stopRequested = false;
+        var applyingUpdate = false;
+        var collectionEnded = false;
         string? pauseSaveError = null;
         var questionnaireStatus = new TextBlock { TextWrapping = TextWrapping.Wrap };
         _panel.Children.Add(questionnaireStatus);
@@ -439,12 +450,89 @@ internal sealed class StudyWindow : Window
         _stopStudy = stop.IsVisible ? Stop : null;
         pause.Click += (_, _) => Pause();
         resume.Click += (_, _) => Continue();
+        update.Click += async (_, _) => await ReviewAndApplyAsync();
 
         if (receipt.PauseReason is not null)
             ShowPaused();
         else
             StartCollection();
         StudyStateChanged?.Invoke();
+
+        async Task ReviewAndApplyAsync()
+        {
+            update.IsEnabled = false;
+            updateStatus.Text = "";
+            var committed = false;
+            try
+            {
+                var candidate = await ChooseUpdateAsync();
+                if (candidate is null || _stopStudy != (Action)Stop || _shuttingDown || stopRequested) return;
+                var revision = new StudyUpdate(package, plan, candidate);
+                if (!await ReviewUpdateAsync(package, plan, revision) || _stopStudy != (Action)Stop ||
+                    _shuttingDown || stopRequested) return;
+                if (plan.Duration is { } duration && DateTimeOffset.UtcNow >= receipt.AcceptedAtUtc + duration)
+                    throw new InvalidOperationException("This study has reached its original end time.");
+
+                applyingUpdate = true;
+                pause.IsEnabled = resume.IsEnabled = stop.IsEnabled = false;
+                _pauseStudy = null;
+                StudyStateChanged?.Invoke();
+                questionnaire?.SetActive(false);
+                status.Text = "Finishing the current recording before applying the update…";
+                var current = _collection;
+                current?.RequestStop();
+                await _collectionSettled;
+                if (_shuttingDown) return;
+                if (current is not null)
+                {
+                    var (end, message) = await current.Completion;
+                    if (end == StudyEnd.Completed)
+                    {
+                        applyingUpdate = false;
+                        Finish(message);
+                        return;
+                    }
+                    if (end == StudyEnd.Failed)
+                    {
+                        SavePause(message);
+                        throw new IOException("The previous recording could not finish cleanly.");
+                    }
+                }
+                if (plan.Duration is { } remainingDuration && DateTimeOffset.UtcNow >= receipt.AcceptedAtUtc + remainingDuration)
+                {
+                    applyingUpdate = false;
+                    Finish("Study complete. Recording has stopped.");
+                    return;
+                }
+
+                var revisedReceipt = revision.Accept(package, receipt, _preferences.AgreementVersion);
+                _enrollments.SaveRevision(candidate, revisedReceipt, receipt);
+                committed = true;
+                CollectionPage(candidate, revision.Plan, revisedReceipt, updated: true);
+            }
+            catch (Exception error)
+            {
+                if (committed)
+                {
+                    StartPage();
+                    Label($"The study update was saved, but could not be opened: {error.Message}");
+                    Button("Reopen study", RestoreStudyOrImport);
+                    return;
+                }
+                updateStatus.Text = $"Could not apply the study update: {error.Message}";
+                if (applyingUpdate && !_shuttingDown && _stopStudy == (Action)Stop)
+                {
+                    applyingUpdate = false;
+                    resume.IsEnabled = stop.IsEnabled = true;
+                    if (receipt.PauseReason is null)
+                        StartCollection();
+                    else
+                        ShowPaused();
+                    StudyStateChanged?.Invoke();
+                }
+            }
+            finally { update.IsEnabled = !applyingUpdate && !collectionEnded && _stopStudy == (Action)Stop && !stopRequested; }
+        }
 
         bool CanPrompt() => !_shuttingDown && !stopRequested && receipt.PauseReason is null &&
             _collection is { Completion.IsCompleted: false } &&
@@ -462,7 +550,7 @@ internal sealed class StudyWindow : Window
             collection = new StudyCollection(plan, directory, receipt.SessionId, receipt.AcceptedAtUtc, (message, recording) =>
                 Dispatcher.UIThread.Post(() =>
                 {
-                    if (_collection != collection || receipt.PauseReason is not null || stopRequested || _shuttingDown) return;
+                    if (_collection != collection || receipt.PauseReason is not null || stopRequested || applyingUpdate || _shuttingDown) return;
                     status.Text = message;
                     IsRecording = recording && plan.Collectors.Count > 0;
                     questionnaire?.SetActive(recording);
@@ -476,7 +564,7 @@ internal sealed class StudyWindow : Window
 
         void Pause()
         {
-            if (_collection is null || _shuttingDown || stopRequested || receipt.PauseReason is not null) return;
+            if (_collection is null || _shuttingDown || applyingUpdate || stopRequested || receipt.PauseReason is not null) return;
             pause.IsEnabled = false;
             _pauseStudy = null;
             status.Text = "Pausing study…";
@@ -511,7 +599,7 @@ internal sealed class StudyWindow : Window
 
         void Continue()
         {
-            if (_collection is not null || _shuttingDown || stopRequested || receipt.PauseReason is null) return;
+            if (_collection is not null || _shuttingDown || applyingUpdate || stopRequested || receipt.PauseReason is null) return;
             var resumedReceipt = receipt with { PauseReason = null };
             try { _enrollments.SaveReceipt(resumedReceipt); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -525,7 +613,7 @@ internal sealed class StudyWindow : Window
 
         void Stop()
         {
-            if (_shuttingDown) return;
+            if (_shuttingDown || applyingUpdate) return;
             stopRequested = true;
             _pauseStudy = null;
             StudyStateChanged?.Invoke();
@@ -551,7 +639,9 @@ internal sealed class StudyWindow : Window
             _collection = null;
             _pauseStudy = null;
             IsRecording = false;
-            if (stopRequested)
+            if (applyingUpdate)
+                StudyStateChanged?.Invoke();
+            else if (stopRequested)
                 Finish("Study stopped. No activity is being recorded.");
             else if (end == StudyEnd.Completed)
                 Finish(message);
@@ -566,7 +656,9 @@ internal sealed class StudyWindow : Window
 
         void Finish(string message)
         {
+            collectionEnded = true;
             pause.IsVisible = resume.IsVisible = false;
+            update.IsEnabled = false;
             try { _enrollments.Clear(); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {

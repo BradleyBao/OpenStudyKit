@@ -44,10 +44,12 @@ public partial class TestWorkspaceViewModel : ViewModelBase
     [ObservableProperty] public partial int SelectedTabIndex { get; set; }
     [ObservableProperty] public partial string TestMessage { get; set; } = "";
     [ObservableProperty] public partial bool RequireExportCode { get; set; } = true;
+    [ObservableProperty] public partial string RevisionNotes { get; set; } = "";
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LatestPackageDescription))]
     [NotifyPropertyChangedFor(nameof(LatestVerificationCode))]
     [NotifyPropertyChangedFor(nameof(HasLatestVerificationCode))]
+    [NotifyPropertyChangedFor(nameof(LatestSigningFingerprint))]
     [NotifyPropertyChangedFor(nameof(NeedsPackageRegeneration))]
     public partial PackageExportInfo? LatestPackageExport { get; set; }
 
@@ -58,17 +60,23 @@ public partial class TestWorkspaceViewModel : ViewModelBase
     public bool HasPackageExportStatus => PackageExportStatus.Length > 0;
     public bool NeedsPackageRegeneration => Project.SpecificationRevision != LatestPackageExport?.SpecificationRevision;
     public string LatestPackageDescription => LatestPackageExport is { } export
-        ? $"{export.FileName} · {export.ExportedAtUtc.ToLocalTime():g}" +
+        ? $"{export.FileName} · {export.ExportedAtUtc.ToLocalTime():g} · " +
+            (export.RevisionNumber switch
+            {
+                > 1 and var number => $"Revision {number} · follows revision {number - 1}",
+                1 => "Revision 1",
+                _ => "Unversioned package"
+            }) +
             (NeedsPackageRegeneration ? " · Outdated" : export.VerificationCode is null ? " · No verification code required" : "")
         : "No export has been recorded for this project.";
     public string? LatestVerificationCode => NeedsPackageRegeneration ? null : LatestPackageExport?.VerificationCode;
     public bool HasLatestVerificationCode => LatestVerificationCode is not null;
+    public string? LatestSigningFingerprint => LatestPackageExport?.SignerFingerprint;
 
     public void ExportPackage(string path, bool requireCode)
     {
-        var (export, warning) = _store.ExportPackage(Project, path, requireCode);
-        LatestPackageExport = export;
-        PackageExportStatus = "Package saved." + warning;
+        LatestPackageExport = _store.ExportPackage(Project, path, requireCode, RevisionNotes);
+        PackageExportStatus = $"Signed study revision {LatestPackageExport.RevisionNumber} saved.";
     }
 
     public bool IsServerEnabled => Project.UseOpenStudyKitServer;

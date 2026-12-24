@@ -15,6 +15,7 @@ internal static class Program
     {
         var preferences = new ParticipantPreferences(ParticipantPreferences.LocalDirectory);
         var launchedAtSignIn = args is [StartupRegistration.Argument];
+        var refreshStartup = OperatingSystem.IsMacOS() || args is [StartupRegistration.RefreshArgument];
         if (launchedAtSignIn && !preferences.HasAccepted)
             return 0;
 
@@ -23,10 +24,10 @@ internal static class Program
         if (!isFirstInstance) return 0;
         try
         {
-            if (OperatingSystem.IsMacOS() && !launchedAtSignIn && preferences.HasAccepted)
+            if (!launchedAtSignIn && refreshStartup && preferences.HasAccepted)
             {
                 try { StartupRegistration.SetEnabled(true); }
-                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
                 {
                     Trace.TraceWarning("Could not refresh Participant's launch-at-sign-in registration: {0}", error.Message);
                 }

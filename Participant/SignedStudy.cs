@@ -26,6 +26,7 @@ internal sealed class SignedStudy
             throw new InvalidDataException("Missing study ID.");
 
         Id = studyId;
+        Revision = StudyRevision.Read(Study);
         Digest = Convert.ToHexString(digest);
         SignerFingerprint = Convert.ToHexString(SHA256.HashData(key));
         PackageFingerprint = Convert.ToHexString(SHA256.HashData(
@@ -37,6 +38,7 @@ internal sealed class SignedStudy
     }
 
     public Guid Id { get; }
+    public StudyRevision? Revision { get; }
     public JsonElement Study { get; }
     public byte[] Pdf { get; }
     public string Digest { get; }
@@ -45,6 +47,12 @@ internal sealed class SignedStudy
     public string VerificationCode => StudySignature.Code(_signature);
     public bool RequiresVerificationCode =>
         !Study.TryGetProperty("RequireVerificationCode", out var required) || required.ValueKind != JsonValueKind.False;
+
+    public bool IsRevisionOf(SignedStudy active) =>
+        Id == active.Id && SignerFingerprint == active.SignerFingerprint &&
+        active.Revision is { } old && Revision is { } next && next.Number > old.Number &&
+        next.Ancestors[old.Number - 1] == active.Digest &&
+        next.Ancestors.AsSpan(0, old.Ancestors.Length).SequenceEqual(old.Ancestors);
 
     public static SignedStudy Read(ZipArchive zip)
     {

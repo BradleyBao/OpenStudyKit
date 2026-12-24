@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Security.Cryptography;
 using System.Text.Json;
+using OpenStudyKit;
 
 namespace Studio.Models;
 
@@ -35,28 +37,77 @@ public sealed class ProjectStore
         catch (DirectoryNotFoundException) { return null; }
     }
 
-    public (PackageExportInfo Export, string Warning) ExportPackage(ResearchProject project, string path, bool requireCode)
+    public PackageExportInfo ExportPackage(ResearchProject project, string path, bool requireCode, string notes)
     {
-        var code = DraftPackageExporter.Export(project, path, requireCode);
-        var export = new PackageExportInfo(Path.GetFileName(path), DateTimeOffset.UtcNow, requireCode ? code : null,
-            project.SpecificationRevision);
+        notes = notes.Trim();
+        if (notes.Length > 2000)
+            throw new InvalidDataException("Enter up to 2,000 characters of revision notes.");
+
         var recordPath = PackageExportPath(project.Id);
-        var pending = $"{recordPath}.{Guid.NewGuid():N}.tmp";
+        Directory.CreateDirectory(Path.GetDirectoryName(recordPath)!);
+        using var exportLock = File.Open(recordPath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        var previous = LoadLatestPackageExport(project.Id);
+        if (previous?.Digest is not null && (previous.Ancestors is null || previous.SignerFingerprint is null))
+            throw new InvalidDataException("The previous export is missing signing history. Restore the export record before publishing.");
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var keyPath = GetSigningKeyPath(project.Id);
+        if (File.Exists(keyPath))
+        {
+            signer.ImportFromPem(File.ReadAllText(keyPath));
+        }
+        else
+        {
+            if (previous?.Digest is not null)
+                throw new InvalidDataException("The study signing key is missing. Restore it before publishing another revision.");
+            Directory.CreateDirectory(Path.GetDirectoryName(keyPath)!);
+            WriteAtomic(keyPath, signer.ExportPkcs8PrivateKeyPem(), privateFile: true);
+        }
+
+        var fingerprint = Convert.ToHexString(SHA256.HashData(signer.ExportSubjectPublicKeyInfo()));
+        if (previous?.SignerFingerprint is { } expected && fingerprint != expected)
+            throw new InvalidDataException("The saved signing key does not match the last study revision.");
+        var revision = new StudyRevision(previous?.Digest is { } digest ? [.. previous.Ancestors!, digest] : [], notes);
+        var package = $"{path}.{Guid.NewGuid():N}.tmp";
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(recordPath)!);
+            var (code, packageDigest) = DraftPackageExporter.Write(project, package, requireCode, signer, revision);
+            var export = new PackageExportInfo(Path.GetFileName(path), DateTimeOffset.UtcNow, requireCode ? code : null,
+                project.SpecificationRevision, packageDigest, revision.Ancestors, fingerprint);
+            // Reserve the signed revision before making the package visible.
+            WriteAtomic(recordPath, JsonSerializer.Serialize(export));
             try
             {
-                File.WriteAllText(pending, JsonSerializer.Serialize(export));
-                File.Move(pending, recordPath, overwrite: true);
+                File.Move(package, path, overwrite: true);
             }
-            finally { File.Delete(pending); }
-            return (export, "");
+            catch
+            {
+                if (previous is null)
+                    File.Delete(recordPath);
+                else
+                    WriteAtomic(recordPath, JsonSerializer.Serialize(previous));
+                throw;
+            }
+            return export;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        finally { File.Delete(package); }
+    }
+
+    private string GetSigningKeyPath(Guid projectId) =>
+        Path.Combine(Path.GetDirectoryName(_path)!, "study-signing-keys", $"{projectId:N}.pem");
+
+    private static void WriteAtomic(string path, string text, bool privateFile = false)
+    {
+        var pending = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
         {
-            return (export, $" Studio could not remember this export: {error.Message}");
+            var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };
+            if (privateFile && !OperatingSystem.IsWindows())
+                options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            using (var writer = new StreamWriter(new FileStream(pending, options)))
+                writer.Write(text);
+            File.Move(pending, path, overwrite: !privateFile);
         }
+        finally { File.Delete(pending); }
     }
 
     private string PackageExportPath(Guid projectId) =>
@@ -93,4 +144,7 @@ public sealed class ProjectStore
 }
 
 public sealed record PackageExportInfo(string FileName, DateTimeOffset ExportedAtUtc, string? VerificationCode,
-    Guid? SpecificationRevision = null);
+    Guid? SpecificationRevision = null, string? Digest = null, string[]? Ancestors = null, string? SignerFingerprint = null)
+{
+    public int? RevisionNumber => Ancestors?.Length + 1;
+}

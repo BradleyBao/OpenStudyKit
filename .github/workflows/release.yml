@@ -88,6 +88,9 @@ jobs:
             $files = @('artifacts/native/win-x64/OpenStudyKitCollectors.dll', 'docs/native-collectors.md', 'docs/collector-reference.md')
           }
           Compress-Archive -Path $files -DestinationPath "artifacts/OpenStudyKit-$env:COMPONENT-$env:VERSION-$env:RID.zip"
+          if ($env:COMPONENT -eq 'participant') {
+            ./scripts/build-participant-installer.ps1 -Version $env:VERSION -PublishDirectory $packageDir
+          }
       - name: Build macOS package
         if: runner.os == 'macOS'
         shell: bash
@@ -115,7 +118,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.rid }}
-          path: artifacts/*.zip
+          path: |
+            artifacts/*.zip
+            artifacts/*-setup.exe
           if-no-files-found: error
 
   draft:
@@ -150,6 +155,13 @@ jobs:
             test -f "$asset"
             assets+=("$asset")
           done
-          args=(--draft --target "$GITHUB_SHA" --title "$RELEASE_NAME" --notes "Windows x64, macOS Intel, and macOS Apple silicon builds from $GITHUB_SHA.")
+          notes="Windows x64, macOS Intel, and macOS Apple silicon builds from $GITHUB_SHA."
+          if [[ "$COMPONENT" == participant ]]; then
+            asset="OpenStudyKit-$COMPONENT-$VERSION-win-x64-setup.exe"
+            test -f "$asset"
+            assets+=("$asset")
+            notes+=" Includes the Windows Participant installer."
+          fi
+          args=(--draft --target "$GITHUB_SHA" --title "$RELEASE_NAME" --notes "$notes")
           if [[ "$PRERELEASE" == true ]]; then args+=(--prerelease); fi
           gh release create "$TAG" "${assets[@]}" "${args[@]}"

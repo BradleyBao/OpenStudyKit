@@ -39,8 +39,13 @@
                                     <SelectableTextBlock Text="{Binding LatestVerificationCode}" FontSize="22" FontWeight="SemiBold"
                                                          Foreground="{DynamicResource PrimaryTextBrush}"/>
                                     <TextBlock Text="Share this code separately from the package." Classes="testValue" TextWrapping="Wrap"/>
-                                </StackPanel>
-                                <CheckBox Content="Require a four-digit code on import" IsChecked="{Binding RequireExportCode}"/>
+                                 </StackPanel>
+                                 <SelectableTextBlock Text="{Binding LatestSigningFingerprint, StringFormat='Legacy update signing fingerprint: {0}'}"
+                                                      IsVisible="{Binding LatestSigningFingerprint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                      Classes="testValue" TextWrapping="Wrap"/>
+                                 <CheckBox Content="Require a four-digit code on import" IsChecked="{Binding RequireExportCode}"/>
+                                 <TextBox Text="{Binding RevisionNotes}" PlaceholderText="Revision notes for participants (optional)" MaxLength="2000"
+                                          AcceptsReturn="True" TextWrapping="Wrap"/>
                                 <Button Content="Download configuration (.osk)" Classes="testAction" Click="DownloadConfiguration"/>
                                 <TextBlock Text="{Binding PackageExportStatus}" IsVisible="{Binding HasPackageExportStatus}"
                                            Classes="testValue" TextWrapping="Wrap"/>

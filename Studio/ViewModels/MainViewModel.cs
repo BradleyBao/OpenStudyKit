@@ -283,6 +283,7 @@ public partial class MainViewModel : ViewModelBase
         DatabaseApiUrl = ServerUrl = "";
         StatusMessage = "";
         RequireVerificationCode = true;
+        RevisionNotes = "";
         DatabasePort = ServerPort = 443;
         DurationMinutes = 30;
         TimingModeIndex = ConsentModeIndex = DataDestinationIndex = StepIndex = 0;
@@ -469,6 +470,7 @@ public partial class MainViewModel : ViewModelBase
     }
 
     [ObservableProperty] public partial bool RequireVerificationCode { get; set; } = true;
+    [ObservableProperty] public partial string RevisionNotes { get; set; } = "";
 
     public void ExportDraftPackage(string path)
     {
@@ -477,11 +479,11 @@ public partial class MainViewModel : ViewModelBase
 
         try
         {
-            var (export, warning) = _store.ExportPackage(CreatedProject, path, RequireVerificationCode);
+            var export = _store.ExportPackage(CreatedProject, path, RequireVerificationCode, RevisionNotes);
             ErrorMessage = "";
-            StatusMessage = (export.VerificationCode is { } code
-                ? $"Signed package exported. Share this four-digit code separately: {code}"
-                : "Signed package exported. Participants can continue without a code.") + warning;
+            StatusMessage = $"Signed study revision {export.RevisionNumber} exported." +
+                (export.VerificationCode is { } code ? $" Share this four-digit code separately: {code}." : "") +
+                $"\nFor updates from older unversioned packages, share this signing fingerprint through your established contact channel:\n{export.SignerFingerprint}";
         }
         catch (Exception ex)
         {
