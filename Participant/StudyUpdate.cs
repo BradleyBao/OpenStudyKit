@@ -16,9 +16,12 @@ internal sealed class StudyUpdate
             throw new InvalidDataException("This package is not a newer, signed descendant of the active study revision.");
 
         Plan = StudyCollectionPlan.FromStudy(candidate.Study);
-        if (!Plan.HasWork || Plan.Destination != currentPlan.Destination || Plan.Duration != currentPlan.Duration ||
-            !Plan.Schedule.OrderBy(slot => slot.Day).SequenceEqual(currentPlan.Schedule.OrderBy(slot => slot.Day)))
-            throw new InvalidDataException("An update must keep the current duration, schedule and data destination, and leave some study activity enabled.");
+        if (!Plan.HasWork)
+            throw new InvalidDataException("The updated study must have at least one collector or questionnaire.");
+        if (Plan.Destination != currentPlan.Destination)
+            throw new InvalidDataException($"The update changes the data destination from {currentPlan.Destination} to {Plan.Destination}. Use the current data destination when exporting the revision.");
+        TimingChanged = Plan.Duration != currentPlan.Duration ||
+            !Plan.Schedule.OrderBy(slot => slot.Day).SequenceEqual(currentPlan.Schedule.OrderBy(slot => slot.Day));
 
         var previous = CollectorConsent.ForStudy(active.Study).ToDictionary(item => item.Id);
         _agreements = CollectorConsent.ForStudy(candidate.Study);
@@ -35,16 +38,23 @@ internal sealed class StudyUpdate
     public SignedStudy Package { get; }
     public StudyCollectionPlan Plan { get; }
     public bool RequiresLegacyTrust { get; }
+    public bool TimingChanged { get; }
     public bool QuestionnaireChanged { get; }
     public bool ResearchAgreementChanged { get; }
     public IReadOnlyList<(CollectorConsent Current, CollectorConsent? Previous)> ChangedAgreements { get; }
     public IReadOnlyList<CollectorConsent> RemovedAgreements { get; }
 
-    public bool RequiresResearchConsent(SignedStudy active) => RequiresLegacyTrust || ResearchAgreementChanged ||
+    public bool RequiresResearchConsent(SignedStudy active) => RequiresLegacyTrust || TimingChanged || ResearchAgreementChanged ||
         ChangedAgreements.Count > 0 || RemovedAgreements.Count > 0 || QuestionnaireChanged ||
         (Package.Study.TryGetProperty("ConsentMode", out var mode) && mode.GetString() == "Url") ||
         new[] { "Description", "Researcher", "Contact", "DataRetention", "CollectTimer", "UseOpenStudyKitServer", "ServerUrl", "DatabaseApiUrl" }
             .Any(property => !SameField(active, Package, property));
+
+    public void ValidateEndTime(DateTimeOffset originalStart, DateTimeOffset now)
+    {
+        if (Plan.Duration is { } duration && now >= originalStart + duration)
+            throw new InvalidDataException("The new duration would end the study already because it is measured from your original start time. The current study has not been updated.");
+    }
 
     public StudyReceipt Accept(SignedStudy active, StudyReceipt receipt, string softwareAgreementVersion)
     {

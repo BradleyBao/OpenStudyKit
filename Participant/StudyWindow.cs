@@ -468,10 +468,12 @@ internal sealed partial class StudyWindow : Window
                 var candidate = await ChooseUpdateAsync();
                 if (candidate is null || _stopStudy != (Action)Stop || _shuttingDown || stopRequested) return;
                 var revision = new StudyUpdate(package, plan, candidate);
-                if (!await ReviewUpdateAsync(package, plan, revision) || _stopStudy != (Action)Stop ||
+                revision.ValidateEndTime(receipt.AcceptedAtUtc, DateTimeOffset.UtcNow);
+                if (!await ReviewUpdateAsync(package, plan, revision, receipt.AcceptedAtUtc) || _stopStudy != (Action)Stop ||
                     _shuttingDown || stopRequested) return;
                 if (plan.Duration is { } duration && DateTimeOffset.UtcNow >= receipt.AcceptedAtUtc + duration)
                     throw new InvalidOperationException("This study has reached its original end time.");
+                revision.ValidateEndTime(receipt.AcceptedAtUtc, DateTimeOffset.UtcNow);
 
                 applyingUpdate = true;
                 pause.IsEnabled = resume.IsEnabled = stop.IsEnabled = false;
@@ -505,6 +507,7 @@ internal sealed partial class StudyWindow : Window
                     return;
                 }
 
+                revision.ValidateEndTime(receipt.AcceptedAtUtc, DateTimeOffset.UtcNow);
                 var revisedReceipt = revision.Accept(package, receipt, _preferences.AgreementVersion);
                 _enrollments.SaveRevision(candidate, revisedReceipt, receipt);
                 committed = true;

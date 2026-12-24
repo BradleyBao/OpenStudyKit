@@ -23,7 +23,8 @@ internal sealed partial class StudyWindow
         return SignedStudy.Read(zip);
     }
 
-    private async Task<bool> ReviewUpdateAsync(SignedStudy active, StudyCollectionPlan plan, StudyUpdate update)
+    private async Task<bool> ReviewUpdateAsync(SignedStudy active, StudyCollectionPlan plan, StudyUpdate update,
+        DateTimeOffset originalStart)
     {
         var package = update.Package;
         var panel = new StackPanel { Margin = new Thickness(22), Spacing = 10 };
@@ -41,7 +42,7 @@ internal sealed partial class StudyWindow
         }
 
         Text($"{Field(package.Study, "Title")}\n{RevisionLabel(active)} → {RevisionLabel(package)}");
-        Text("Your study, original start time, schedule, and existing data will be kept. If recording is active, it briefly stops while the revision is applied.");
+        Text("Your enrollment, original start time and existing data will be kept. If recording is active, it briefly stops while the revision is applied.");
         if (package.Revision is { Notes.Length: > 0 } revision)
             Text($"Researcher’s revision notes:\n{revision.Notes}");
         Difference("Title", Field(active.Study, "Title"), Field(package.Study, "Title"));
@@ -50,6 +51,11 @@ internal sealed partial class StudyWindow
         Difference("Contact", Field(active.Study, "Contact"), Field(package.Study, "Contact"));
         Difference("Data retention", Field(active.Study, "DataRetention"), Field(package.Study, "DataRetention"));
         Difference("Experiment timer", Timer(active), Timer(package));
+        if (update.TimingChanged)
+        {
+            Text($"Previous collection timing:\n{DescribeTiming(plan, originalStart)}");
+            Text($"Updated collection timing:\n{DescribeTiming(update.Plan, originalStart)}");
+        }
 
         TextBox? fingerprint = null;
         if (update.RequiresLegacyTrust)
@@ -208,6 +214,12 @@ internal sealed partial class StudyWindow
 
     private static string Timer(SignedStudy package) =>
         CollectorConsent.IsEnabled(package.Study, "CollectTimer") ? "On" : "Off";
+
+    private static string DescribeTiming(StudyCollectionPlan plan, DateTimeOffset originalStart) =>
+        plan.Duration is { } duration
+            ? $"{duration.TotalMinutes:g} minutes from your original start. Ends {(originalStart + duration).ToLocalTime():f} (local time)."
+            : "Repeats weekly in your local time:\n" + string.Join("\n", plan.Schedule
+                .OrderBy(slot => ((int)slot.Day + 6) % 7).Select(slot => slot.Describe()));
 
     private static string DescribeQuestionnaire(QuestionnaireDefinition? definition)
     {
