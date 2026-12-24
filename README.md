@@ -67,7 +67,7 @@ Check your Operating System.
 
 ### Participant
 
-This only applies to version larger than 0.2.2. Please upgrade Participant before update the research plan. 
+This only applies to version larger than 0.2.2. Please upgrade Participant before update the research plan.
 
 1. Open the Participant
 2. Click "Review study update"
