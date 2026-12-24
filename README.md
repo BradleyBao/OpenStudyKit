@@ -16,15 +16,14 @@ Check your Operating System.
 #### Participant
 
 1. Go to [releases](https://github.com/BradleyBao/OpenStudyKit/releases)
-2. Choose the latest windows version (such as OpenStudyKit-participant-0.2.0-beta.2-win-x64.zip) and download
-3. Unzip the downloaded compressed file
-4. Move the folder to where you would like to install this application
-5. Whitelist this folder's path in Microsoft Windows Defender, please learn from [this video](https://www.youtube.com/watch?v=WCzRJLeSGJg&t=110s)
-6. Double click the Participant.exe in the folder to run this app
-7. If User Account Control (UAC) is displayed, please click "Yes"
-8. If Microsoft Defender SmartScreen is displayed, please choose "Run anyway"
-9. Please read the aggreements carefully and continue
-10. Receive the `osk` file and four digit number from researchers and continue with the research
+2. Choose the latest windows version installer (such as OpenStudyKit-participant-0.2.3-beta.1-win-x64-setup.exe) and download
+3. Double click the setup.exe to install
+4. If User Account Control (UAC) is displayed, please click "Yes"
+5. If Microsoft Defender SmartScreen is displayed, please choose "Run anyway"
+6. Please follow the instruction from the installer and continue
+7. After installation, open the app
+8. Please read the aggreements carefully and continue
+9. Receive the `osk` file and four digit number from researchers and continue with the research
 
 ### MacOS x64 / arm64
 
@@ -43,6 +42,39 @@ Two relevant permissions need to be granted under System Settings -> Privacy & S
 - Accessibility: lets the collector use macOS accessibility APIs or intercept and modify input events.
 
 Please click `+` to add Participant.app to the whitelist
+
+## How to upgrade
+
+Check your Operating System.
+
+- [For Windows](#windows-x64)
+- [For MacOS](#macos-x64--arm64)
+
+### Windows x64
+
+#### Participant
+
+1. Go to [releases](https://github.com/BradleyBao/OpenStudyKit/releases)
+2. Choose the latest windows version installer (such as OpenStudyKit-participant-0.2.3-beta.1-win-x64-setup.exe) and download
+3. Double click the setup.exe to upgrade
+4. If User Account Control (UAC) is displayed, please click "Yes"
+5. If Microsoft Defender SmartScreen is displayed, please choose "Run anyway"
+6. Please follow the instruction from the installer and continue
+7. After installation, open the app
+8. Please read the new aggreements carefully and continue if the aggreements have been updated
+
+## Update the research plan
+
+### Participant
+
+This only applies to version larger than 0.2.2. Please upgrade Participant before update the research plan. 
+
+1. Open the Participant
+2. Click "Review study update"
+3. Choose the latest `.sok` file sent from researcher
+4. Please read carefully for what is updated in the research plan
+5. (Optional) If the research plan was created before Studio v0.2.2, a signature needs to be provided by the researcher
+6. Enter the new four-digit code from the researcher and continue
 
 ## Collectors
 
