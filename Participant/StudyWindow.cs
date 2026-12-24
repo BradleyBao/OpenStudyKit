@@ -281,8 +281,8 @@ internal sealed partial class StudyWindow : Window
         if (plan.Schedule.Count > 0)
         {
             Label("Collection runs during the following weekly sessions (local time) while Participant is running:");
-            Label(string.Join("\n", plan.Schedule.OrderBy(slot => slot.Day)
-                .Select(slot => $"{slot.Day}: {slot.StartTime:hh\\:mm}–{slot.EndTime:hh\\:mm}")));
+            Label(string.Join("\n", plan.Schedule.OrderBy(slot => ((int)slot.Day + 6) % 7)
+                .Select(slot => slot.Describe())));
         }
         var retention = Field(study, "DataRetention");
         Label($"Data retention: {(string.IsNullOrWhiteSpace(retention) ? "See the research agreement or contact the researcher." : retention)}");

@@ -47,4 +47,4 @@ public sealed class ResearchDraft
     public DraftScheduleDay[] WeeklyDays { get; init; } = [];
 }
 
-public sealed record DraftScheduleDay(DayOfWeek Day, bool IsEnabled, TimeSpan? StartTime, TimeSpan? EndTime);
+public sealed record DraftScheduleDay(DayOfWeek Day, bool IsEnabled, TimeSpan? StartTime, TimeSpan? EndTime, bool IsAllDay = false);

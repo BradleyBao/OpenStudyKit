@@ -8,6 +8,8 @@ internal sealed record StudyCollectionPlan(
     string Destination, TimeSpan? Duration, IReadOnlyList<StudySchedule> Schedule,
     IReadOnlyList<Func<ICollector>> Collectors, QuestionnaireDefinition? Questionnaire = null)
 {
+    private static readonly TimeSpan EndOfDay = TimeSpan.FromDays(1);
+
     public bool HasWork => Collectors.Count > 0 || Questionnaire is not null;
 
     public static StudyCollectionPlan FromStudy(JsonElement study)
@@ -65,7 +67,7 @@ internal sealed record StudyCollectionPlan(
         {
             var schedule = CollectorConsent.ReadOptions<StudySchedule[]>(study, "WeeklySessions", []);
             if (schedule.Length == 0 || schedule.Any(slot => slot is null || !Enum.IsDefined(slot.Day) ||
-                    slot.StartTime < TimeSpan.Zero || slot.EndTime >= TimeSpan.FromDays(1) || slot.EndTime <= slot.StartTime) ||
+                    slot.StartTime < TimeSpan.Zero || slot.EndTime > EndOfDay || slot.EndTime <= slot.StartTime) ||
                 schedule.Select(slot => slot.Day).Distinct().Count() != schedule.Length)
                 throw new InvalidDataException("The study has an invalid weekly schedule.");
             return new StudyCollectionPlan(destination, null, schedule, collectors, questionnaire);
@@ -81,8 +83,29 @@ internal sealed record StudyCollectionPlan(
     {
         var slot = Schedule.FirstOrDefault(slot => slot.Day == localTime.DayOfWeek &&
             localTime.TimeOfDay >= slot.StartTime && localTime.TimeOfDay < slot.EndTime);
-        return slot is null ? null : localTime.Date + slot.EndTime;
+        if (slot is null) return null;
+
+        var date = localTime.Date;
+        while (slot.EndTime == EndOfDay)
+        {
+            if (date == DateTime.MaxValue.Date) return DateTime.MaxValue;
+            date = date.AddDays(1);
+            var next = Schedule.FirstOrDefault(day => day.Day == date.DayOfWeek && day.StartTime == TimeSpan.Zero);
+            if (next is null) return date;
+            // A full week with no break has no scheduled end.
+            if (next.Day == localTime.DayOfWeek) return DateTime.MaxValue;
+            slot = next;
+        }
+        return date + slot.EndTime;
     }
 }
 
-internal sealed record StudySchedule(DayOfWeek Day, TimeSpan StartTime, TimeSpan EndTime);
+internal sealed record StudySchedule(DayOfWeek Day, TimeSpan StartTime, TimeSpan EndTime)
+{
+    public string Describe()
+    {
+        if (EndTime == TimeSpan.FromDays(1))
+            return StartTime == TimeSpan.Zero ? $"{Day}: all day (00:00–24:00)" : $"{Day}: {StartTime:hh\\:mm}–24:00";
+        return $"{Day}: {StartTime:hh\\:mm}–{EndTime:hh\\:mm}";
+    }
+}

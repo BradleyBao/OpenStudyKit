@@ -40,8 +40,11 @@ public partial class MainViewModel : ViewModelBase
         [
             new(DayOfWeek.Monday, "Monday"), new(DayOfWeek.Tuesday, "Tuesday"),
             new(DayOfWeek.Wednesday, "Wednesday"), new(DayOfWeek.Thursday, "Thursday"),
-            new(DayOfWeek.Friday, "Friday")
+            new(DayOfWeek.Friday, "Friday"), new(DayOfWeek.Saturday, "Saturday"),
+            new(DayOfWeek.Sunday, "Sunday")
         ];
+        foreach (var day in WeeklyDays)
+            day.PropertyChanged += (_, _) => OnPropertyChanged(nameof(TimingSummary));
 
         try
         {
@@ -137,11 +140,14 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] public partial string Researcher { get; set; } = "";
     [ObservableProperty] public partial string Contact { get; set; } = "";
     [ObservableProperty] public partial string Description { get; set; } = "";
-    [ObservableProperty] public partial decimal DurationMinutes { get; set; } = 30;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TimingSummary))]
+    public partial decimal DurationMinutes { get; set; } = 30;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDurationMode))]
     [NotifyPropertyChangedFor(nameof(IsWeeklyMode))]
+    [NotifyPropertyChangedFor(nameof(TimingSummary))]
     public partial int TimingModeIndex { get; set; }
 
     // TODO (Studio): Populate these demonstration choices from shared collector metadata.
@@ -238,7 +244,7 @@ public partial class MainViewModel : ViewModelBase
     public string TimingSummary => IsDurationMode
         ? $"Estimated duration: {DurationMinutes:0} minutes"
         : string.Join("; ", WeeklyDays.Where(day => day.IsEnabled)
-            .Select(day => $"{day.Name} {day.StartTime:hh\\:mm}–{day.EndTime:hh\\:mm}"));
+            .Select(day => day.IsAllDay ? $"{day.Name}: all day" : $"{day.Name}: {day.StartTime:hh\\:mm}–{day.EndTime:hh\\:mm}"));
     public string StorageSummary => DataDestinationIndex switch
     {
         1 => "Local SQLite database",
@@ -307,10 +313,27 @@ public partial class MainViewModel : ViewModelBase
         foreach (var day in WeeklyDays)
         {
             day.IsEnabled = false;
+            day.IsAllDay = false;
             day.StartTime = new TimeSpan(6, 30, 0);
             day.EndTime = new TimeSpan(18, 30, 0);
         }
         IsCreating = true;
+    }
+
+    [RelayCommand]
+    private void ScheduleEveryDay() => SetAllDaySchedule(workdaysOnly: false);
+
+    [RelayCommand]
+    private void ScheduleWorkdays() => SetAllDaySchedule(workdaysOnly: true);
+
+    private void SetAllDaySchedule(bool workdaysOnly)
+    {
+        foreach (var day in WeeklyDays)
+        {
+            day.IsEnabled = !workdaysOnly || day.Day is not (DayOfWeek.Saturday or DayOfWeek.Sunday);
+            day.IsAllDay = day.IsEnabled;
+        }
+        ErrorMessage = "";
     }
 
     [RelayCommand]
@@ -407,7 +430,9 @@ public partial class MainViewModel : ViewModelBase
                 WeeklySessions = IsWeeklyMode ? WeeklyDays.Where(day => day.IsEnabled)
                     .Select(day => new WeeklySession
                     {
-                        Day = day.Day, StartTime = day.StartTime!.Value, EndTime = day.EndTime!.Value
+                         Day = day.Day,
+                         StartTime = day.IsAllDay ? TimeSpan.Zero : day.StartTime!.Value,
+                         EndTime = day.IsAllDay ? TimeSpan.FromDays(1) : day.EndTime!.Value
                     }).ToList() : [],
                 CollectWindowActivity = CollectWindowActivity, CollectMouseActivity = CollectMouseActivity,
                 WindowOptions = BuildWindowConfiguration(),
@@ -504,8 +529,8 @@ public partial class MainViewModel : ViewModelBase
             2 when string.IsNullOrWhiteSpace(ResearchTitle) || string.IsNullOrWhiteSpace(Researcher) || string.IsNullOrWhiteSpace(Contact)
                 => "Enter a research title, researcher, and contact details.",
             3 when IsDurationMode && DurationMinutes < 1 => "Estimated duration must be at least one minute.",
-            3 when IsWeeklyMode && !WeeklyDays.Any(day => day.IsEnabled) => "Select at least one weekday.",
-            3 when IsWeeklyMode && WeeklyDays.Any(day => day.IsEnabled &&
+            3 when IsWeeklyMode && !WeeklyDays.Any(day => day.IsEnabled) => "Select at least one day or use an all-day preset.",
+            3 when IsWeeklyMode && WeeklyDays.Any(day => day.IsEnabled && !day.IsAllDay &&
                 (!day.StartTime.HasValue || !day.EndTime.HasValue || day.EndTime <= day.StartTime))
                 => "Each selected day needs an end time later than its start time.",
             4 when CollectKeyboardMetadata && KeyboardKeyValidationError() is { } keyError => keyError,

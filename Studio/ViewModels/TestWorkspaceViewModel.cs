@@ -82,7 +82,7 @@ public partial class TestWorkspaceViewModel : ViewModelBase
     public bool IsServerEnabled => Project.UseOpenStudyKitServer;
     public string TimingDetail => Project.TimingMode == "Weekly"
         ? string.Join("; ", (Project.WeeklySessions ?? []).Select(session =>
-            $"{session.Day} {session.StartTime:hh\\:mm} - {session.EndTime:hh\\:mm}"))
+            WeeklySession.Describe(session.Day, session.StartTime, session.EndTime)))
         : $"{Project.DurationMinutes} minutes";
     public string StorageDetail => Project.DataDestination == "Remote"
         ? $"Remote API: {Project.DatabaseApiUrl} (port {Project.DatabasePort})"

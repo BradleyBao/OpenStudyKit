@@ -88,8 +88,8 @@ jobs:
             $files = @('artifacts/native/win-x64/OpenStudyKitCollectors.dll', 'docs/native-collectors.md', 'docs/collector-reference.md')
           }
           Compress-Archive -Path $files -DestinationPath "artifacts/OpenStudyKit-$env:COMPONENT-$env:VERSION-$env:RID.zip"
-          if ($env:COMPONENT -eq 'participant') {
-            ./scripts/build-participant-installer.ps1 -Version $env:VERSION -PublishDirectory $packageDir
+          if ($env:DESKTOP_PROJECT) {
+            ./scripts/build-windows-installer.ps1 -Project $env:DESKTOP_PROJECT -Version $env:VERSION -PublishDirectory $packageDir
           }
       - name: Build macOS package
         if: runner.os == 'macOS'
@@ -156,11 +156,11 @@ jobs:
             assets+=("$asset")
           done
           notes="Windows x64, macOS Intel, and macOS Apple silicon builds from $GITHUB_SHA."
-          if [[ "$COMPONENT" == participant ]]; then
+          if [[ "$COMPONENT" == studio || "$COMPONENT" == participant ]]; then
             asset="OpenStudyKit-$COMPONENT-$VERSION-win-x64-setup.exe"
             test -f "$asset"
             assets+=("$asset")
-            notes+=" Includes the Windows Participant installer."
+            notes+=" Includes the Windows installer."
           fi
           args=(--draft --target "$GITHUB_SHA" --title "$RELEASE_NAME" --notes "$notes")
           if [[ "$PRERELEASE" == true ]]; then args+=(--prerelease); fi

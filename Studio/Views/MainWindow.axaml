@@ -133,20 +133,35 @@
                                     <StackPanel Spacing="12" Margin="12,18,12,16">
                                         <TextBlock Text="Estimated duration (minutes)" Classes="label"/>
                                         <NumericUpDown Value="{Binding DurationMinutes}" Minimum="1" Maximum="525600" Increment="5" Width="150" HorizontalAlignment="Left"/>
+                                        <TextBlock Text="The study ends this many minutes after consent." Classes="muted" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </TabItem>
                                 <TabItem Header="Weekly schedule">
                                     <StackPanel Spacing="12" Margin="12,18,12,16">
-                                        <TextBlock Text="Select days and set local time windows." Classes="muted" TextWrapping="Wrap"/>
+                                        <TextBlock Text="Select at least one day. The schedule repeats each week in the participant's local time." Classes="muted" TextWrapping="Wrap"/>
+                                        <WrapPanel ItemSpacing="8" LineSpacing="8">
+                                            <Button Content="24 hours every day" Command="{Binding ScheduleEveryDayCommand}"/>
+                                            <Button Content="24 hours Mon–Fri" Command="{Binding ScheduleWorkdaysCommand}"/>
+                                        </WrapPanel>
                                         <ItemsControl ItemsSource="{Binding WeeklyDays}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="models:ScheduleDay">
-                                                    <Grid ColumnDefinitions="110,132,18,132" Margin="0,0,0,10" VerticalAlignment="Center">
-                                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsEnabled}" VerticalAlignment="Center"/>
-                                                        <TimePicker Grid.Column="1" SelectedTime="{Binding StartTime}" IsEnabled="{Binding IsEnabled}" ClockIdentifier="24HourClock" Width="128"/>
-                                                        <TextBlock Grid.Column="2" Text="–" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                        <TimePicker Grid.Column="3" SelectedTime="{Binding EndTime}" IsEnabled="{Binding IsEnabled}" ClockIdentifier="24HourClock" Width="128"/>
-                                                    </Grid>
+                                                    <StackPanel Spacing="6" Margin="0,0,0,10">
+                                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsEnabled}"/>
+                                                        <StackPanel IsVisible="{Binding IsEnabled}" Margin="24,0,0,0" Spacing="6">
+                                                            <CheckBox Content="All day (midnight to midnight)" IsChecked="{Binding IsAllDay}"/>
+                                                            <WrapPanel IsVisible="{Binding !IsAllDay}" ItemSpacing="16" LineSpacing="8">
+                                                                <StackPanel Spacing="4">
+                                                                    <TextBlock Text="Start time" Classes="label"/>
+                                                                    <TimePicker SelectedTime="{Binding StartTime}" ClockIdentifier="24HourClock" HorizontalAlignment="Left" MinWidth="128" AutomationProperties.Name="Start time"/>
+                                                                </StackPanel>
+                                                                <StackPanel Spacing="4">
+                                                                    <TextBlock Text="End time" Classes="label"/>
+                                                                    <TimePicker SelectedTime="{Binding EndTime}" ClockIdentifier="24HourClock" HorizontalAlignment="Left" MinWidth="128" AutomationProperties.Name="End time"/>
+                                                                </StackPanel>
+                                                            </WrapPanel>
+                                                        </StackPanel>
+                                                    </StackPanel>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>

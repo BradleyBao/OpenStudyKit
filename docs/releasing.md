@@ -8,23 +8,29 @@ Once the workflow is on the default branch, open **Actions → Build release dra
 | Version      | `0.1.0-alpha.1`                          |
 | Release name | `OpenStudyKit Studio Alpha 1`            |
 
-Click **Run workflow**. After it succeeds, open **Releases**, review the draft and its three ZIPs for Windows x64, Intel Mac, and Apple silicon Mac, then publish it. Participant also includes a Windows x64 `-setup.exe`. Each component has its own tag, such as `participant/v0.1.0-alpha.1`. Versions with a suffix such as `-alpha.1` are marked as prereleases.
+Click **Run workflow**. After it succeeds, open **Releases**, review the draft and its three ZIPs for Windows x64, Intel Mac, and Apple silicon Mac, then publish it. Studio and Participant releases each include a Windows x64 `-setup.exe`. Each component has its own tag, such as `participant/v0.1.0-alpha.1`. Versions with a suffix such as `-alpha.1` are marked as prereleases.
 
 Studio and Participant ship with the .NET runtime. On macOS, extract the ZIP, move `Studio.app` or `Participant.app` to **Applications**, and open it from Finder. The current macOS releases are not notarized, so Gatekeeper may still warn on first launch. Participant's enabled collectors may require Input Monitoring or Accessibility in macOS System Settings. The collectors ZIP contains a `.dll` on Windows or a `.dylib` on macOS.
 
-## Install or upgrade Participant on Windows
+## Install or upgrade the Windows apps
 
-Run `OpenStudyKit-participant-<version>-win-x64-setup.exe` to install for the current user without administrator rights. The installer is unsigned. It adds a Start menu shortcut and an entry in **Settings → Apps → Installed apps**.
+Run `OpenStudyKit-studio-<version>-win-x64-setup.exe` or `OpenStudyKit-participant-<version>-win-x64-setup.exe` to install for the current user without administrator rights. The installers are unsigned. Each adds a Start menu shortcut and an entry in **Settings → Apps → Installed apps**.
 
-To migrate from the ZIP or upgrade an installation, choose **Quit Participant** from the system tray before running the new installer. Then open Participant from Setup or the Start menu to resume an eligible study and refresh its sign-in entry. Installation and uninstallation leave existing study data and consent under `%LOCALAPPDATA%\OpenStudyKit\Participant`. New versions are downloaded and installed manually.
+Close Studio before installing a newer version. Its projects and study signing keys remain under `%LOCALAPPDATA%\OpenStudyKit\Studio`. For Participant, choose **Quit Participant** from the system tray before switching from the ZIP or upgrading. Then open Participant from Setup or the Start menu to resume an eligible study and refresh its sign-in entry. Installation and uninstallation keep its data and consent under `%LOCALAPPDATA%\OpenStudyKit\Participant`. New versions are downloaded and installed manually.
 
 To build the installer locally on Windows, install Inno Setup 6.3 or newer and run from the repository root:
 
 ```powershell
 $version = '0.1.0-alpha.1'
-dotnet publish Participant/Participant.csproj -c Release -r win-x64 --self-contained -o artifacts/participant-win-x64 "-p:Version=$version"
-./scripts/build-participant-installer.ps1 -Version $version -PublishDirectory artifacts/participant-win-x64
+$project = 'Studio' # or 'Participant'
+$publish = "artifacts/$project-win-x64"
+dotnet publish "$project/$project.csproj" -c Release -r win-x64 --self-contained -o $publish "-p:Version=$version"
+./scripts/build-windows-installer.ps1 -Project $project -Version $version -PublishDirectory $publish
 ```
+
+## Release support for all-day schedules
+
+Release both Studio and Participant before distributing studies with all-day windows. Studio’s weekly presets select all seven days or Monday through Friday, and any enabled day can be set to all day. Older Participant releases support timed weekend windows but reject windows that end at `24:00`. Existing duration and timed weekly packages remain compatible with updated Participant.
 
 ## Publish a revision of an active offline study
 

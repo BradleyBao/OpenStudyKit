@@ -66,7 +66,8 @@ public partial class MainViewModel
                 UseOpenStudyKitServer = UseOpenStudyKitServer,
                 WindowOptions = AllWindowOptions.ToDictionary(option => option.Id, option => option.IsEnabled),
                 MouseOptions = AllMouseOptions.ToDictionary(option => option.Id, option => option.IsEnabled),
-                WeeklyDays = WeeklyDays.Select(day => new DraftScheduleDay(day.Day, day.IsEnabled, day.StartTime, day.EndTime)).ToArray()
+                WeeklyDays = WeeklyDays.Select(day => new DraftScheduleDay(day.Day, day.IsEnabled,
+                    day.StartTime, day.EndTime, day.IsAllDay)).ToArray()
             };
             SaveProjectEntry(new ResearchProject
             {
@@ -118,7 +119,10 @@ public partial class MainViewModel
             Description = project.Description,
             DurationMinutes = project.TimingMode == "Weekly" ? 30 : project.DurationMinutes,
             TimingModeIndex = project.TimingMode == "Weekly" ? 1 : 0,
-            WeeklyDays = (project.WeeklySessions ?? []).Select(slot => new DraftScheduleDay(slot.Day, true, slot.StartTime, slot.EndTime)).ToArray(),
+            WeeklyDays = (project.WeeklySessions ?? []).Select(slot =>
+                slot.StartTime == TimeSpan.Zero && slot.EndTime == TimeSpan.FromDays(1)
+                    ? new DraftScheduleDay(slot.Day, true, null, null, IsAllDay: true)
+                    : new DraftScheduleDay(slot.Day, true, slot.StartTime, slot.EndTime)).ToArray(),
             CollectWindowActivity = project.CollectWindowActivity,
             WindowOptions = SavedOptions(window),
             IgnoredWindowApplications = string.Join("\n", window.IgnoredApplicationNames ?? []),
@@ -204,8 +208,9 @@ public partial class MainViewModel
             var saved = draft.WeeklyDays.FirstOrDefault(item => item.Day == day.Day);
             if (saved is null) continue;
             day.IsEnabled = saved.IsEnabled;
-            day.StartTime = saved.StartTime;
-            day.EndTime = saved.EndTime;
+            day.IsAllDay = saved.IsAllDay;
+            if (!saved.IsAllDay || saved.StartTime.HasValue) day.StartTime = saved.StartTime;
+            if (!saved.IsAllDay || saved.EndTime.HasValue) day.EndTime = saved.EndTime;
         }
     }
 
