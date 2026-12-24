@@ -4,6 +4,46 @@
 
 A kit for researching purpose.
 
+## How to install
+
+Check your Operating System.
+
+- [For Windows](#windows-x64)
+- [For MacOS](#macos-x64--arm64)
+
+### Windows x64
+
+#### Participant
+
+1. Go to [releases](https://github.com/BradleyBao/OpenStudyKit/releases)
+2. Choose the latest windows version (such as OpenStudyKit-participant-0.2.0-beta.2-win-x64.zip) and download
+3. Unzip the downloaded compressed file
+4. Move the folder to where you would like to install this application
+5. Whitelist this folder's path in Microsoft Windows Defender, please learn from [this video](https://www.youtube.com/watch?v=WCzRJLeSGJg&t=110s)
+6. Double click the Participant.exe in the folder to run this app
+7. If User Account Control (UAC) is displayed, please click "Yes"
+8. If Microsoft Defender SmartScreen is displayed, please choose "Run anyway"
+9. Please read the aggreements carefully and continue
+10. Receive the `osk` file and four digit number from researchers and continue with the research
+
+### MacOS x64 / arm64
+
+1. Go to [releases](https://github.com/BradleyBao/OpenStudyKit/releases)
+2. Choose the latest MacOS version (such as OpenStudyKit-participant-0.2.0-beta.2-osx-x64.zip (Mac Intel) or OpenStudyKit-participant-0.2.0-beta.2-osx-arm64.zip (Mac Silicon)) and download
+3. Double click to unzip the compressed file
+4. Remove Quarantine flag from Mac using command `xattr -cr Participant.app` in the target folder (or `xattr -cr <Target_Path_To_App>`)
+5. Move the Participant.app from current folder to Applications folder to install
+6. Double click Participant.app to run
+7. Please read the agreements carefully and continue
+8. Receive the `.osk` file and four digit number from researchers and continue with the research
+
+Two relevant permissions need to be granted under System Settings -> Privacy & Security
+
+- Input Monitoring: lets the collector observe keyboard and mouse events while other apps are active.
+- Accessibility: lets the collector use macOS accessibility APIs or intercept and modify input events.
+
+Please click `+` to add Participant.app to the whitelist
+
 ## Collectors
 
 See the [Collector Reference](docs/collector-reference.md) for configuration defaults, required options, and event fields.
